@@ -20,7 +20,7 @@ const demoPaths = [
   exampleFeatureDirectory,
 ];
 const demoSpecs = "e2e/demo-*.spec.ts";
-const demoReference = /src\/demo\/|src\/routes\/\(demo\)|\.\.\/demo\//;
+const demoReference = /src\/demo\/|src\/routes\/\(demo\)|\.\.\/demo\/|e2e\/demo-/;
 
 const starterHome = {
   file: "src/routes/index.tsx",
@@ -56,12 +56,21 @@ function withoutDemoExceptions(text) {
   );
 }
 
+function withoutDemoBudgets(text) {
+  return text
+    .replaceAll(/^ {2}\{\n {4}path: [\s\S]*?^ {2}\},\n/gm, (entry) =>
+      demoReference.test(entry) ? "" : entry,
+    )
+    .replace("}[] = [\n];", "}[] = [];");
+}
+
 const kitEdits = [
   {
     file: "src/styles/app.css",
     edit: (text) => text.replace('\n@import "../demo/demo.css";\n', ""),
   },
   { file: "lint/exceptions.ts", edit: withoutDemoExceptions },
+  { file: "e2e/pages.spec.ts", edit: withoutDemoBudgets },
   { file: "README.md", edit: (text) => withoutSection(text, "### Remove the demo") },
 ];
 

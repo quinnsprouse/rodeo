@@ -8,7 +8,7 @@ Agent-ready starter: Vite+, TanStack Start, React 19, shadcn/ui on UI SDK, Tailw
 ## Rules
 
 - **Lint, the hooks, and the tests enforce the rules, and each error names its fix.** Fix the cause it names.
-- **UI work follows `GUI.md`.** Use the `graphical-ui`, `graphical-convert`, or `graphical-audit` skill as the task needs, and the `ui-sdk` skill when you add or change a component.
+- **UI work follows `GUI.md`.**
 - **Plans, notes, and generated output go in `.scratch/`.**
 
 ## What you need from me

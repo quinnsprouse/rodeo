@@ -39,11 +39,13 @@ const declared = filesUnder(appDirectory, [".css"]).flatMap((file) =>
   })),
 );
 
+const lintAdvice = readFileSync(join(repoRoot, "lint", "rules", "no-off-theme-classes.js"), "utf8");
+
 const named = (name: string, text: string) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
-const unused = declared.filter(({ name }) => !named(name, source));
+const unused = declared.filter(({ name }) => !named(name, source) && !named(name, lintAdvice));
 
 describe("Stylesheets", () => {
-  it("declare only utilities and classes that some source file uses", () => {
+  it("declare only utilities and classes that a source file uses or a lint message tells agents to use", () => {
     expect(unused, "Delete each unused rule from its stylesheet, or use it.").toEqual([]);
   });
 });

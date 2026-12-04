@@ -6,7 +6,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Untitled theme. Values come from gui/themes/untitled.md. color-1 is the brand purple, and
+/* Untitled theme. Its values came from the Graphical download. color-1 is the brand purple, and
    Open Runde replaces GT Standard M. The block repeats on .light and .dark because Chrome
    resolves light-dark() where a custom property is declared, so a .dark element inside a light
    page needs its own declarations. Muted text uses neutral-8 in dark mode, not the theme's

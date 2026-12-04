@@ -1,6 +1,6 @@
 # Foundation vocabulary
 
-These are the shared names and usage rules, not a fixed type scale or color ramp. Read the active theme and its generated [snapshot reference](themes.md) for actual values in each mode. Preserve fractional dimensions, authored weights, and the chosen theme’s character. Do not round it into a generic scale or copy a different preset’s treatments.
+These are the shared names and usage rules, not a fixed type scale or color ramp. Read `src/styles/app.css` for the actual values in each mode. Preserve fractional dimensions, authored weights, and the chosen theme’s character. Do not round it into a generic scale or copy a different preset’s treatments.
 
 ## Colors
 
@@ -30,7 +30,7 @@ Text-size aliases `--letter-spacing-xxs` through `--letter-spacing-xxl` choose t
 
 Default to `text-wrap: pretty` for almost all wrapping interface text: headings, paragraphs, descriptions, cards, empty states, and wrapping labels. Set it in the shared app typography scope so it is inherited, including in portalled UI, rather than adding it only where an orphan was noticed. Preserve deliberate single-line/truncated controls, preformatted code, and editing behavior where stable line breaks matter. Do not use manual `<br>` tags to fix one viewport. Pretty wrapping improves line-break selection but does not guarantee that every orphan disappears; keep copy concise and review widths under the project’s review policy. See the [CSS wrapping reference](https://drafts.csswg.org/css-text-4/#text-wrap-style).
 
-Font files are not bundled. Follow [Font and icon setup](assets.md) for acquisition, licensed-font file requests, and fallback decisions. Preserve authored family roles, weights, and stacks when configuring fonts.
+The app’s fonts are set in `src/config/fonts.ts` and `scripts/fonts/config.json`. Preserve the family roles, weights, and stacks they define.
 
 ## Spacing and sizing
 
@@ -60,7 +60,7 @@ Both solid and transparent border tokens are valid. Do not automatically turn `n
 
 ## Icons
 
-Theme icon family, style, and weight are authored choices. Follow [Font and icon setup](assets.md) to install the selected free pack or the named free fallback when licensed artwork is unavailable. Configure the app’s icon implementation with the theme’s intended treatment and report unsupported styles. Decorative icons should be hidden from assistive technology, and icon-only actions need an accessible name. Preserve the instance’s size, color, and accessibility bindings when changing its glyph.
+The app draws Hugeicons through `Icon` in `src/components/icon.tsx`. Decorative icons should be hidden from assistive technology, and icon-only actions need an accessible name. Preserve the instance’s size, color, and accessibility bindings when changing its glyph.
 
 ## Motion and focus
 
@@ -68,6 +68,6 @@ Small motion uses `--motion-duration` and `--motion-easing`; Large uses the exis
 
 For authored React animation, use Motion for React (`motion/react`) with the theme’s motion values when the app supports it. Easing uses a tween with duration in seconds and the authored Bézier; springs use `visualDuration` in seconds and `bounce`. Theme easing duration is recorded in milliseconds. Avoid stiffness/damping/mass when preserving visual duration. Keep the receiving app’s dependency policy.
 
-The reference includes resolved CSS duration/easing variables, including the spring’s settling tail, alongside the authored spring values. Use these for CSS-based primitives; keep mode and theme changes live. Preserve the primitive’s mounting and animation lifecycle, transition only the intended properties, and honor reduced motion. See [Base UI](base-ui.md) or [Custom components](custom-components.md) for integration guidance.
+The reference includes resolved CSS duration/easing variables, including the spring’s settling tail, alongside the authored spring values. Use these for CSS-based primitives; keep mode and theme changes live. Preserve the primitive’s mounting and animation lifecycle, transition only the intended properties, and honor reduced motion. See [Custom components](custom-components.md) for integration guidance.
 
 Keep real keyboard focus indicators even when adding selected, checked, hover, or pressed styles. Disabled, read-only, invalid, loading, and complete are distinct states, not interchangeable opacity treatments.

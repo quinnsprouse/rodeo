@@ -10,6 +10,7 @@ import { noRaisedTestTimeout } from "./rules/no-raised-test-timeout.js";
 import { noStateFromProps } from "./rules/no-state-from-props.js";
 import { noWindowNavigation } from "./rules/no-window-navigation.js";
 import { serverFnRequiresValidator } from "./rules/server-fn-requires-validator.js";
+import { submitRequiresAgentConfirm } from "./rules/submit-requires-agent-confirm.js";
 
 const BROWSER_AND_OS_CAUSES = [
   "browser",
@@ -146,6 +147,7 @@ export const rules = {
   "no-off-theme-classes": noOffThemeClasses,
   "no-manual-memoization": noManualMemoization,
   "no-raised-test-timeout": noRaisedTestTimeout,
+  "submit-requires-agent-confirm": submitRequiresAgentConfirm,
 };
 
 export default definePlugin({ meta: { name: pluginName }, rules });

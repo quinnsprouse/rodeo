@@ -54,14 +54,10 @@ export default defineConfig({
       "dist",
       ".tanstack/",
       ".tanstack-start/",
-      // why: The Graphical registry installs these files, and keeping them byte-identical to the
-      // downloaded revision makes a reinstall diff show only real changes.
+      // why: These files came from the Graphical registry, and reformatting them would bury a
+      // later download's real changes in whitespace.
       "GUI.md",
       "gui/",
-      ".agents/skills/graphical-*/",
-      // why: skills-lock.json records a hash of this skill's files, and formatting them would
-      // make the skills CLI report the skill as modified.
-      ".agents/skills/ui-sdk/",
     ],
   },
 

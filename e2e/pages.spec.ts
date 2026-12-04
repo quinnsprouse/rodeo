@@ -31,7 +31,14 @@ const pagesWithALargerBudget: {
   kind: "JavaScript" | "CSS";
   bytes: number;
   why: string;
-}[] = [];
+}[] = [
+  {
+    path: "/",
+    kind: "JavaScript",
+    bytes: 170_000,
+    why: "The landing page in src/demo/ plays every section in its first view and sits within 1 kB of the shared limit, so the first route an app adds would trip it. Removing the demo removes this entry.",
+  },
+];
 
 function budgetFor(path: string, kind: string, sharedBytes: number) {
   const larger = pagesWithALargerBudget.find((page) => page.path === path && page.kind === kind);
