@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { extname, isAbsolute, relative } from "node:path";
 
+import { hintsFor } from "#tooling/lint-hints";
 import { checkableExtensions, lintableExtensions, typedExtensions } from "#tooling/project";
 
 import { editTargets } from "./edit-targets.mjs";
@@ -107,7 +108,10 @@ async function problemsIn(files, root) {
   return [
     ...problem(routeTree, `Route tree generation failed after editing ${pathList(files)}.`),
     ...problem(format, `Automatic formatting failed for ${pathList(files)}.`),
-    ...problem(lint, `Lint found an issue in ${pathList(lintable)}.`),
+    ...problem(
+      { ...lint, output: `${lint.output}${hintsFor(lint.output)}` },
+      `Lint found an issue in ${pathList(lintable)}.`,
+    ),
     ...problem(typecheck, `Type checking found an issue after editing ${pathList(typed)}.`),
   ];
 }

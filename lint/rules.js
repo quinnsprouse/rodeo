@@ -3,8 +3,10 @@ import { definePlugin } from "vite-plus/lint/plugins";
 import { noComments } from "./rules/no-comments.js";
 import { noDisableDirectives } from "./rules/no-disable-directives.js";
 import { noImportMetaEnv } from "./rules/no-import-meta-env.js";
+import { noManualMemoization } from "./rules/no-manual-memoization.js";
 import { noModuleScopeBrowserGlobals } from "./rules/no-module-scope-browser-globals.js";
 import { noOffThemeClasses } from "./rules/no-off-theme-classes.js";
+import { noRaisedTestTimeout } from "./rules/no-raised-test-timeout.js";
 import { noStateFromProps } from "./rules/no-state-from-props.js";
 import { noWindowNavigation } from "./rules/no-window-navigation.js";
 import { serverFnRequiresValidator } from "./rules/server-fn-requires-validator.js";
@@ -142,6 +144,8 @@ export const rules = {
   "no-module-scope-browser-globals": noModuleScopeBrowserGlobals,
   "no-window-navigation": noWindowNavigation,
   "no-off-theme-classes": noOffThemeClasses,
+  "no-manual-memoization": noManualMemoization,
+  "no-raised-test-timeout": noRaisedTestTimeout,
 };
 
 export default definePlugin({ meta: { name: pluginName }, rules });

@@ -11,6 +11,7 @@ import { ignoredDirectories } from "#tooling/project";
 import { declinedLandminesRules, lintConfig } from "./config";
 import { declinedDesignSystemRules } from "./design-system";
 import { exceptions } from "./exceptions";
+import { rodeoRules } from "./rodeo-rules";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const requireFromRoot = createRequire(join(repoRoot, "package.json"));
@@ -52,6 +53,48 @@ describe("vite.config.ts", () => {
     expect(
       packagesLoadedWith(join(repoRoot, "vite.config.ts")),
       "Load each module listed here with import() inside the lazyPlugins callback. vp lint and vp fmt load vite.config.ts and every local module it imports on every run, including after each agent edit, and a static plugin import adds over a second to each. See docs/agents/VITE_PLUS.md",
+    ).toEqual([]);
+  });
+});
+
+describe("Server code", () => {
+  it("stays out of the client bundle through the two settings that keep it there", () => {
+    const appTsconfig = readFileSync(join(repoRoot, "tsconfig.app.json"), "utf8");
+    const viteConfig = readFileSync(join(repoRoot, "vite.config.ts"), "utf8");
+
+    expect(
+      {
+        verbatimModuleSyntaxIsOff: /"verbatimModuleSyntax":\s*false/.test(appTsconfig),
+        importProtectionIsAnError: /importProtection:\s*\{\s*behavior:\s*"error"/.test(viteConfig),
+      },
+      'Keep "verbatimModuleSyntax": false in tsconfig.app.json and importProtection: { behavior: "error" } on tanstackStart in vite.config.ts. Without the first, a type-only import keeps a server module in the client bundle. Without the second, the build ships it instead of failing.',
+    ).toEqual({ verbatimModuleSyntaxIsOff: true, importProtectionIsAnError: true });
+  });
+});
+
+describe("UI SDK", () => {
+  it("installs its React and core packages at one exact version", () => {
+    const { dependencies } = z
+      .object({ dependencies: z.record(z.string(), z.string()) })
+      .parse(JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")));
+    const [react = "", core = ""] = ["@ui-sdk/react", "@ui-sdk/core"].map(
+      (name) => dependencies[name],
+    );
+
+    expect(
+      { exact: /^\d/.test(react), same: react === core },
+      "Pin @ui-sdk/react and @ui-sdk/core to the same exact version in package.json. They are a beta that ships together, so a range or a mismatch installs parts that do not fit.",
+    ).toEqual({ exact: true, same: true });
+  });
+});
+
+describe("Custom lint rules", () => {
+  it("each have a test of their own", () => {
+    expect(
+      Object.keys(rodeoRules)
+        .map((rule) => `lint/${rule.slice(rule.indexOf("/") + 1)}.test.ts`)
+        .filter((test) => !statSync(join(repoRoot, test), { throwIfNoEntry: false })?.isFile()),
+      "Write each test listed here with ruleProbes from lint/harness.ts: one probe the rule reports and one it allows.",
     ).toEqual([]);
   });
 });

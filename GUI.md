@@ -1,24 +1,6 @@
 # GUI — Untitled design language
 
-Use this guide and the accompanying skills to build with the supplied theme. The download contains Markdown guidance and theme references. Implement the theme in the receiving app’s existing styling system and components.
-
-## Add to a project
-
-Keep `GUI.md` and `gui/` at the project root. The install command places the three skills in the project’s `.agents/skills/` directory. When using the ZIP instead, copy the three folders in `skills/` there, preserving any existing skills and local edits. Add a short pointer to the project’s active agent instructions: “For UI work, follow GUI.md and use graphical-ui, graphical-convert, or graphical-audit as appropriate.” Preserve the instructions already there. Agents with other conventions can follow this guide directly.
-
-For initial setup, inspect the app’s styling system, shared components, and their consumers before changing styles. If the user has not specified a conversion scope, ask once: **“How would you like to apply this theme?”**
-
-- **Convert the whole app** — update existing shared components and their usage across screens.
-- **Convert selected areas** — identify the pages or components and account for shared changes that could affect other screens.
-- **Keep the current UI for now** — install the guidance for future work without changing application styles, components, or runtime dependencies.
-
-Wait for the choice before changing application styles. Honor an already specified scope without asking again; a request for one component does not authorize a whole-app conversion. For selected areas, resolve any missing scope and contain shared changes using the app’s existing mechanisms. For guidance-only setup, finish installing the Markdown and instruction pointer, then stop without applying global tokens. The supplied references do not authorize later conversion outside a requested UI task.
-
-For conversion, use `graphical-convert`, including its shadcn mapping guidance when applicable. Read the [theme reference](gui/themes.md) and linked effective component assignments. Implement the chosen scope in the app’s current theme system and shared components, covering parts, variants, sizes, states, and modes. Global token changes alone do not complete conversion. Preserve framework, routing, behavior, dependencies, and intentional local customizations; unchanged library defaults are not automatically intentional exceptions. Add only missing packages required by the implementation using the project’s package manager and version policy.
-
-Finish conversion with `graphical-audit` to find and fix remaining gaps against the agreed target within the chosen scope. Report each component as converted, already matches, intentionally preserved, or blocked, with evidence or a reason, plus actual verification and any gaps. Skill files can be read directly from `.agents/skills/` (or `skills/` in the ZIP) when the agent does not discover them automatically.
-
-Font files and icon artwork are not bundled. Follow [Font and icon setup](gui/assets.md) during implementation, including requesting missing licensed font files or their location before a fallback decision. That guide owns the asset and disclosure rules; guidance-only setup does not install runtime assets.
+Use this guide and the accompanying skills to build with the theme. `src/styles/app.css` and `src/components/ui/` implement it, and they take precedence over the reference snapshot in `gui/themes/`.
 
 ## Find the actual theme values
 

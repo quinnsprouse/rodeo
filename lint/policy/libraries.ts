@@ -62,6 +62,20 @@ import { HugeiconsIcon } from "@hugeicons/react";
 export function Probe() { return <HugeiconsIcon icon={CheckmarkCircle02Icon} aria-hidden="true" />; }`,
   },
   {
+    name: "Vite imported past Vite+",
+    rule: "eslint(no-restricted-imports)",
+    file: "vite-direct.ts",
+    source: `import { defineConfig } from "vite";
+export const config = defineConfig({});`,
+  },
+  {
+    name: "Vitest imported past Vite+",
+    rule: "eslint(no-restricted-imports)",
+    file: "vitest-direct.test.ts",
+    source: `import { expect, it } from "vitest";
+it("adds", () => { expect(1 + 1).toBe(2); });`,
+  },
+  {
     name: "classic Zod imports in src/lib",
     rule: "eslint(no-restricted-imports)",
     layer: "src/lib",

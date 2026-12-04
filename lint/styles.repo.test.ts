@@ -13,7 +13,6 @@ import { spacingNamesShadowingContainers } from "./rules/no-off-theme-classes.js
 const appDirectory = join(repoRoot, "src");
 const appStylesheet = join(appDirectory, "styles", "app.css");
 const requireFromRoot = createRequire(join(repoRoot, "package.json"));
-const uiGuide = join(repoRoot, "docs", "agents", "UI_MOTION.md");
 
 function filesUnder(directory: string, extensions: readonly string[]): string[] {
   return readdirSync(directory, { recursive: true, encoding: "utf8" })
@@ -28,10 +27,6 @@ function declaredNames(css: string) {
   return [...utilities, ...classes];
 }
 
-const documented = [...readFileSync(uiGuide, "utf8").matchAll(/`([^`]+)`/g)]
-  .map((match) => match[1] ?? "")
-  .join("\n");
-
 const source = filesUnder(appDirectory, [".ts", ".tsx"])
   .filter((file) => !isGeneratedPath(relative(repoRoot, file)))
   .map((file) => readFileSync(file, "utf8"))
@@ -45,14 +40,11 @@ const declared = filesUnder(appDirectory, [".css"]).flatMap((file) =>
 );
 
 const named = (name: string, text: string) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
-const unused = declared.filter(({ name }) => !named(name, source) && !named(name, documented));
+const unused = declared.filter(({ name }) => !named(name, source));
 
 describe("Stylesheets", () => {
-  it("declare only utilities and classes that some source file or the UI guide uses", () => {
-    expect(
-      unused,
-      "Delete each unused rule from its stylesheet, use it, or name it in docs/agents/UI_MOTION.md.",
-    ).toEqual([]);
+  it("declare only utilities and classes that some source file uses", () => {
+    expect(unused, "Delete each unused rule from its stylesheet, or use it.").toEqual([]);
   });
 });
 

@@ -48,6 +48,16 @@ export const exceptions: LintException[] = [
     why: "Playwright's own rule already rejects a conditional expect in a browser test, and the landmines message tells the author to call expect.assertions, which Playwright's expect lacks.",
   },
   {
+    files: ["e2e/demo-philosophy.spec.ts"],
+    rules: ["rodeo/no-raised-test-timeout"],
+    why: "A philosophy figure plays for several seconds after the reader reaches it, longer than Playwright waits for one assertion, and its last frame is the only thing that says it finished.",
+  },
+  {
+    files: ["src/hooks/use-web-animation.ts"],
+    rules: ["rodeo/no-manual-memoization"],
+    why: "React runs a ref callback again whenever its identity changes, which would restart the animation, so the hook returns one whose identity is guaranteed instead of left to React Compiler.",
+  },
+  {
     files: ["src/lib/agent-bridge.ts"],
     rules: ["design-system/wrapped-libraries"],
     why: "UI SDK's agent entry is the bridge to WebMCP, not a component, so the kit has nothing to wrap.",
