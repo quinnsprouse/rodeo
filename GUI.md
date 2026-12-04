@@ -1,37 +1,19 @@
 # GUI — Untitled design language
 
-Use this guide and the accompanying skills to build with the supplied theme. The download contains Markdown guidance and theme references. Implement the theme in the receiving app’s existing styling system and components.
-
-## Add to a project
-
-Keep `GUI.md` and `gui/` at the project root. The install command places the three skills in the project’s `.agents/skills/` directory. When using the ZIP instead, copy the three folders in `skills/` there, preserving any existing skills and local edits. Add a short pointer to the project’s active agent instructions: “For UI work, follow GUI.md and use graphical-ui, graphical-convert, or graphical-audit as appropriate.” Preserve the instructions already there. Agents with other conventions can follow this guide directly.
-
-For initial setup, inspect the app’s styling system, shared components, and their consumers before changing styles. If the user has not specified a conversion scope, ask once: **“How would you like to apply this theme?”**
-
-- **Convert the whole app** — update existing shared components and their usage across screens.
-- **Convert selected areas** — identify the pages or components and account for shared changes that could affect other screens.
-- **Keep the current UI for now** — install the guidance for future work without changing application styles, components, or runtime dependencies.
-
-Wait for the choice before changing application styles. Honor an already specified scope without asking again; a request for one component does not authorize a whole-app conversion. For selected areas, resolve any missing scope and contain shared changes using the app’s existing mechanisms. For guidance-only setup, finish installing the Markdown and instruction pointer, then stop without applying global tokens. The supplied references do not authorize later conversion outside a requested UI task.
-
-For conversion, use `graphical-convert`, including its shadcn mapping guidance when applicable. Read the [theme reference](gui/themes.md) and linked effective component assignments. Implement the chosen scope in the app’s current theme system and shared components, covering parts, variants, sizes, states, and modes. Global token changes alone do not complete conversion. Preserve framework, routing, behavior, dependencies, and intentional local customizations; unchanged library defaults are not automatically intentional exceptions. Add only missing packages required by the implementation using the project’s package manager and version policy.
-
-Finish conversion with `graphical-audit` to find and fix remaining gaps against the agreed target within the chosen scope. Report each component as converted, already matches, intentionally preserved, or blocked, with evidence or a reason, plus actual verification and any gaps. Skill files can be read directly from `.agents/skills/` (or `skills/` in the ZIP) when the agent does not discover them automatically.
-
-Font files and icon artwork are not bundled. Follow [Font and icon setup](gui/assets.md) during implementation, including requesting missing licensed font files or their location before a fallback decision. That guide owns the asset and disclosure rules; guidance-only setup does not install runtime assets.
+Use this guide to build with the theme. `src/styles/app.css` and `src/components/ui/` implement it, and they take precedence over the reference snapshot in `gui/themes/`.
 
 ## Find the actual theme values
 
-The [theme index](gui/themes.md) links to the included project’s literal font families and weights, text sizes, line heights, letter spacing, spacing, radii, borders, shadows, motion, and resolved CSS variables for both modes. Each theme links to its effective component token assignments, including defaults, shared parts, variants, and states.
+`src/styles/app.css` defines the theme’s fonts, text sizes, spacing, radii, borders, shadows, motion, and colors for both modes. [Component assignments](gui/themes/untitled-components.md) lists the token assignments for each component, including defaults, shared parts, variants, and states. Search it for the component you are building.
 
-These references capture the project at download time. After deliberate local customization, the app’s active token definitions and components take precedence. Read only the theme and component sections needed by the task.
+The assignments capture the theme at download time. After deliberate local customization, the app’s active token definitions and components take precedence. Read only the theme and component sections needed by the task.
 
 ## Rules for UI work
 
-Use `graphical-ui` whenever creating or editing an interface in this project, including when the user does not mention Graphical or the skill. A request for a new screen or interface uses the existing design system by default.
+A request for a new screen or interface uses the existing design system by default.
 
-- Locate the active theme, color mode, shared components, and nearby patterns before choosing styles. Preserve existing behavior and intentional customizations. When simplifying styles, preserve established values and relationships while consolidating equivalent roles under [Theme ownership](gui/theme-contract.md); change values where the requested theme change calls for it.
-- Use only existing theme tokens or verified aliases for theme-controlled styling, as defined in [Theme ownership](gui/theme-contract.md#existing-tokens-and-components). Report missing choices; creating UI does not itself authorize expanding the theme.
+- Locate the active theme, color mode, shared components, and nearby patterns before choosing styles. Preserve existing behavior and intentional customizations. When simplifying styles, preserve established values and relationships; change values where the requested theme change calls for it.
+- Use only existing theme tokens or verified aliases for theme-controlled styling. Report missing choices; creating UI does not itself authorize expanding the theme.
 - Keep named references at use sites. Typography includes font role, weight, size, line height, and letter spacing. Literal values belong in token definitions.
 - Bias toward minimalism and simplicity. Follow [Interface judgment](gui/interface-judgment.md): useful titles, content, and actions; omit decorative eyebrows, filler subtitles, slogans, and redundant explanations. Supporting copy must contribute necessary information.
 - Prefer existing components and variants, then compositions of available primitives. New components fill missing capabilities and still use existing tokens. Default to `text-wrap: pretty` for wrapping interface text under [Foundations](gui/foundations.md).
@@ -45,17 +27,7 @@ For interface creation or revision, read Interface judgment and Foundations, the
 
 | Need | Reference |
 | --- | --- |
-| Ownership, token definitions, shared assignments, and deliberate theme changes | [Theme contract](gui/theme-contract.md) |
 | Hierarchy, composition, navigation, charts, and clear controls | [Interface judgment](gui/interface-judgment.md) |
 | Color, typography, spacing, surfaces, icons, and motion | [Foundations](gui/foundations.md) |
-| Installing selected free fonts/icons and handling licensed selections | [Font and icon setup](gui/assets.md) |
-| Working with Base UI primitives | [Base UI](gui/base-ui.md) |
 | Custom markup and existing component libraries | [Custom components](gui/custom-components.md) |
-| The downloaded project’s concrete values and assignments | [Theme reference](gui/themes.md) |
-| Proportional checks and integration failures | [Verification](gui/verification.md) |
-
-| Request | Skill |
-| --- | --- |
-| Build or edit UI using the current theme | `graphical-ui` |
-| Apply the supplied theme to an existing interface | `graphical-convert` |
-| Find theme drift and repair it when requested | `graphical-audit` |
+| Token assignments for each component | [Component assignments](gui/themes/untitled-components.md) |

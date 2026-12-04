@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 
+import { hintsFor } from "#tooling/lint-hints";
 import { checkableExtensions, isToolingPath } from "#tooling/project";
 import { run } from "#tooling/run";
 
@@ -148,7 +149,7 @@ function blockReason(failures) {
     "The stop check found problems in the files you changed. Fix them before you finish.",
     ...failures.map(
       (failure) =>
-        `${failure.label} failed:\n${truncate(failure.output.trim(), { keep: "end", limit: perFailure })}`,
+        `${failure.label} failed:\n${truncate(failure.output.trim(), { keep: "end", limit: perFailure })}${hintsFor(failure.output)}`,
     ),
   ].join("\n\n");
 }

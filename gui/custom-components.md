@@ -1,6 +1,6 @@
 # Custom markup and other component libraries
 
-Read this when composing ordinary HTML/React markup or adapting an existing component library. Read [Foundations](foundations.md) for the shared vocabulary and [Theme contract](theme-contract.md) for resolution. The reference describes design tokens and component treatments; adapt them through the receiving library’s supported styling API.
+Read this when composing ordinary HTML/React markup or adapting an existing component library. Read [Foundations](foundations.md) for the shared vocabulary. The reference describes design tokens and component treatments; adapt them through the receiving library’s supported styling API.
 
 ## Choose the integration boundary
 
@@ -50,4 +50,4 @@ Keep native semantics, accessible names, refs, callbacks, form participation, co
 
 For charts, reuse current series conventions and theme colors when suitable. Preserve distinctions encoded in color, units, legend labels, and static cues. A categorical series is not a success/error state merely because its hue resembles a status color. If the existing theme cannot support the required distinctions, report the gap without adding a palette under an unrelated UI task.
 
-Check the affected component and its portal in supported modes and states using the project’s review policy. Follow [Verification](verification.md); source inspection alone cannot establish rendered contrast or visual fidelity.
+Check the affected component and its portal in supported modes and states using the project’s review policy. Source inspection alone cannot establish rendered contrast or visual fidelity.

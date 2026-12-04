@@ -28,6 +28,14 @@ const sharedRestrictions = {
       message:
         "Import schemas from zod/mini. Search schemas and client env ship in the entry chunk, and classic Zod adds about 14 KB to every route.",
     })),
+    ...Object.entries({
+      vite: "vite-plus",
+      vitest: "vite-plus/test",
+      "vitest/config": "vite-plus",
+    }).map(([name, entry]) => ({
+      name,
+      message: `Import from ${entry}. Vite+ ships this tool, and a direct import can load a second copy that drifts from the version vp runs.`,
+    })),
     {
       name: "cn",
       message:

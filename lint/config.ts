@@ -5,7 +5,7 @@ import { exampleFeatureDirectory, generatedFiles } from "#tooling/project";
 import { designSystemRules } from "./design-system";
 import { lintExceptions } from "./exceptions";
 import { layerOverrides, restrictImports } from "./layers";
-import { commentScopes, rodeoPlugin, rodeoRules } from "./rodeo-rules";
+import { browserTestScopes, commentScopes, rodeoPlugin, rodeoRules } from "./rodeo-rules";
 
 const builtinPlugins = [
   "typescript",
@@ -225,6 +225,7 @@ export const lintConfig = {
 
     ...rodeoRules,
     ...commentScopes.rules,
+    ...browserTestScopes.rules,
 
     // why: @shadcn/lint's class grammar doesn't parse the theme's named spacing keys, so it
     // reads a placement margin such as mt-m as a restyle.
@@ -318,6 +319,7 @@ export const lintConfig = {
       },
     },
     ...commentScopes.overrides,
+    ...browserTestScopes.overrides,
     ...lintExceptions(),
   ],
   ignorePatterns: [

@@ -141,7 +141,7 @@ export function noComments({ defaultOptions, knownCauses }) {
       },
       messages: {
         comment:
-          "Comments are not allowed. Make the code say it: a clearer name, a smaller function, a type, or a test. Delete a comment that restates the code, and fix a workaround instead of explaining it. If a test fails when someone undoes the code, the test already explains it. A `why:` comment is a last resort for code an agent already got wrong because of a library, browser, or spec. See docs/agents/LINT_RULES.md#comments",
+          "Comments are not allowed. Make the code say it: a clearer name, a smaller function, a type, or a test. Delete a comment that restates the code, and fix a workaround instead of explaining it. If a test fails when someone undoes the code, the test already explains it. A `why:` comment is a last resort for code an agent already got wrong because of a library, browser, or spec.",
         reason:
           "A `why:` comment needs a reason of at least {{min}} words that names the cause outside the code. If you cannot name one, delete the comment.",
         length:

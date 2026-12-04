@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 
-import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 
 import { appOrigin } from "./environment";
+import { checkEveryPage, checkEveryRoute } from "./every-page";
 import { firstLoadDownloads } from "./first-load";
 import { expect, test } from "./fixtures";
-import { axeViolations, pageColors, pageRoutes, structuredData, type PageRoute } from "./helpers";
+import { axeViolations, pageColors, pageRoutes, structuredData } from "./helpers";
 import { offerWebMcp } from "./web-mcp";
 
 const firstLoadBudgets = [
@@ -30,7 +31,14 @@ const pagesWithALargerBudget: {
   kind: "JavaScript" | "CSS";
   bytes: number;
   why: string;
-}[] = [];
+}[] = [
+  {
+    path: "/",
+    kind: "JavaScript",
+    bytes: 170_000,
+    why: "The landing page in src/demo/ plays every section in its first view and sits within 1 kB of the shared limit, so the first route an app adds would trip it. Removing the demo removes this entry.",
+  },
+];
 
 function budgetFor(path: string, kind: string, sharedBytes: number) {
   const larger = pagesWithALargerBudget.find((page) => page.path === path && page.kind === kind);
@@ -45,45 +53,6 @@ async function sitemapPaths(request: APIRequestContext) {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const locations = sitemap.match(/(?<=<loc>)[^<]+(?=<\/loc>)/g) ?? [];
   return locations.map((location) => new URL(location).pathname);
-}
-
-type PageCheck = (page: Page, route: PageRoute) => Promise<void>;
-
-async function checkPage(
-  context: BrowserContext,
-  route: PageRoute,
-  check: PageCheck,
-  search: string,
-) {
-  const page = await context.newPage();
-  const response = await page.goto(`${route.path}${search}`);
-  expect(response?.status()).toBe(200);
-  await expect(page.getByRole("main")).toBeVisible();
-  await check(page, route);
-  await page.close();
-}
-
-async function checkEveryRoute(
-  context: BrowserContext,
-  check: (route: PageRoute) => Promise<void>,
-) {
-  const routes = await pageRoutes(context);
-  const outcomes = await Promise.allSettled(
-    routes.map((route) => test.step(route.path, () => check(route))),
-  );
-  const failedPaths = routes
-    .filter((_, index) => outcomes[index]?.status === "rejected")
-    .map(({ path }) => path);
-  const firstFailure = outcomes.find(
-    (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
-  );
-  if (firstFailure) {
-    throw new Error(`Failed on ${failedPaths.join(", ")}`, { cause: firstFailure.reason });
-  }
-}
-
-function checkEveryPage(context: BrowserContext, check: PageCheck, { search = "" } = {}) {
-  return checkEveryRoute(context, (route) => checkPage(context, route, check, search));
 }
 
 test("every page renders one main landmark that the skip link reaches", async ({ context }) => {

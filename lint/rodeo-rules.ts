@@ -26,6 +26,11 @@ export const rodeoRules = Object.fromEntries(
     .map((name) => [ruleId(name), "error" as const]),
 );
 
+export const browserTestScopes = {
+  rules: { [ruleId("no-raised-test-timeout")]: "off" },
+  overrides: [{ files: ["e2e/**"], rules: { [ruleId("no-raised-test-timeout")]: "error" } }],
+} satisfies Pick<OxlintConfig, "rules" | "overrides">;
+
 export const commentScopes = {
   rules: { [ruleId("no-comments")]: ["error", { cause: "optional", minWords: 3 }] },
   overrides: [

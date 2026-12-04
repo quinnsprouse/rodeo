@@ -14,7 +14,6 @@
     "fonts": "node scripts/fonts/generate.mjs",
     "prepare": "node scripts/setup.mjs",
     "setup": "node scripts/setup.mjs",
-    "setup:skills": "vp dlx skills@1.5.15 experimental_install",
     "fmt": "vp fmt",
     "test": "vp test run",
     "test:watch": "vp test watch",

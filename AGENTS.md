@@ -2,21 +2,14 @@ Agent-ready starter: Vite+, TanStack Start, React 19, shadcn/ui on UI SDK, Tailw
 
 ## Commands
 
-- `npm run dev` starts the dev server.
-- `npm run check` runs fast checks such as format, lint, types, and guardrail tests. Run it while you work.
-- `npm run check:push` adds the build, dead-code check, and Playwright. The pre-push hook runs it.
-- `npm run check:ci` adds a clean template install, React Doctor, and `npm audit`.
-- `npm run setup` reinstalls the Git hooks after `git init`.
-- `scripts/lib/tasks.mjs` defines what each check runs.
+- `npm run check` runs the fast checks. Run it while you work.
+- `npm run check:push` adds the build, the dead-code check, and Playwright.
 
 ## Rules
 
-- **Fix the cause the lint error names.** Warnings fail too. Never suppress a rule inline. If a minimal example proves a rule wrong for a file, add a file-scoped exception with its `why` to `lint/exceptions.ts`.
-- **No comments.** Make the code say it with a clearer name, a smaller function, or a type. A `why:` comment is a last resort, only for a constraint outside the code that you can't fix, such as a browser bug.
-- **No unit tests in app code.** Test behavior end to end with Playwright in `e2e/`.
-- **UI work follows `GUI.md`.** Use the `graphical-ui`, `graphical-convert`, or `graphical-audit` skill as the task needs, and the `ui-sdk` skill when you add or change a component.
-- **No new docs.** `docs/agents/` holds the only guides, and `GUI.md` with `gui/` holds the theme guidance. Plans, notes, PRDs, experiments, and generated output go in `.scratch/`.
-- **Commits** follow Conventional Commits, `type(scope): description`, with no Co-Authored-By trailer.
+- **Lint, the hooks, and the tests enforce the rules, and each error names its fix.** Fix the cause it names.
+- **UI work follows `GUI.md`.**
+- **Plans, notes, and generated output go in `.scratch/`.**
 
 ## What you need from me
 
@@ -29,10 +22,10 @@ Agent-ready starter: Vite+, TanStack Start, React 19, shadcn/ui on UI SDK, Tailw
 
 Open one when the task touches it:
 
-- [TanStack Start](docs/agents/TANSTACK_START.md): loaders, server functions, secrets, and the document head.
-- [React](docs/agents/REACT_PATTERNS.md): effects, state, and components.
-- [UI and motion](docs/agents/UI_MOTION.md): UI SDK components, browser agents, color tokens, icons, and animation.
-- [Testing](docs/agents/TESTING.md): which test to write, and the hooks that check your work.
-- [Lint rules](docs/agents/LINT_RULES.md): comments, where code goes, and errors that need more context.
+- [TanStack Start](docs/agents/TANSTACK_START.md): loaders, server functions, and the document head.
+- [React](docs/agents/REACT_PATTERNS.md): effects and state.
+- [UI and motion](docs/agents/UI_MOTION.md): UI SDK components, browser agents, fonts, and animation.
+- [Testing](docs/agents/TESTING.md): which test to write, and the traps in browser tests.
+- [Lint rules](docs/agents/LINT_RULES.md): how to add a rule.
 - [Vite+](docs/agents/VITE_PLUS.md): the `vp` toolchain and its traps.
 - [Deploy](docs/agents/DEPLOY.md): Node, Vercel, and Cloudflare Workers.
