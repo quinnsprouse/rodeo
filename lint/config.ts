@@ -299,8 +299,25 @@ export const lintConfig = {
       },
     },
     {
+      // why: Stickers are fixed artwork, like an image, so their colors stay the same in light
+      // and dark mode instead of following the theme tokens.
+      files: ["src/**/stickers/**"],
+      rules: {
+        "shadcn/no-raw-colors": "off",
+      },
+    },
+    {
       files: [browserTests],
-      rules: playwrightRules,
+      rules: {
+        ...playwrightRules,
+        // why: A browser test reaches an error the browser controls, such as a denied clipboard,
+        // only by stubbing that API with page.addInitScript, as docs/agents/TESTING.md teaches.
+        "landmines/no-test-doubles": "off",
+        // why: Playwright's own rule already rejects a conditional expect in a browser test, and
+        // the landmines message tells the author to call expect.assertions, which Playwright's
+        // expect lacks.
+        "landmines/no-conditional-expect": "off",
+      },
     },
     {
       files: [browserTests],
