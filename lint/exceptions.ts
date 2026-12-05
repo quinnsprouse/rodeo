@@ -18,11 +18,6 @@ export const exceptions: LintException[] = [
     why: "Vite exposes VITE_* variables only on import.meta.env, so the module that parses them into clientEnv has to read it.",
   },
   {
-    files: ["src/**/stickers/**"],
-    rules: ["shadcn/no-raw-colors"],
-    why: "Stickers are fixed artwork, like an image, so their colors stay the same in light and dark mode instead of following the theme tokens.",
-  },
-  {
     files: ["src/hooks/use-copy-command.ts"],
     rules: ["typescript/no-deprecated"],
     why: "Safari exposes navigator.clipboard only on HTTPS pages, so the copy button falls back to document.execCommand, the only copy API left on plain-HTTP previews.",
@@ -36,16 +31,6 @@ export const exceptions: LintException[] = [
     files: ["scripts/fonts/audit.mjs"],
     rules: ["landmines/no-fixed-sleep"],
     why: "The font audit samples which glyphs a page draws while its animations play, so real time has to pass between samples.",
-  },
-  {
-    files: ["e2e/**"],
-    rules: ["landmines/no-test-doubles"],
-    why: "A browser test reaches an error the browser controls, such as a denied clipboard, only by stubbing that API with page.addInitScript, as docs/agents/TESTING.md teaches.",
-  },
-  {
-    files: ["e2e/**"],
-    rules: ["landmines/no-conditional-expect"],
-    why: "Playwright's own rule already rejects a conditional expect in a browser test, and the landmines message tells the author to call expect.assertions, which Playwright's expect lacks.",
   },
   {
     files: ["e2e/demo-philosophy.spec.ts"],
@@ -83,10 +68,16 @@ function runsInOxlint(rule: RuleId) {
   return !rule.startsWith(`${doctorNamespace}/`);
 }
 
-export function lintExceptions(): OxlintOverride[] {
-  return exceptions.flatMap(({ files, rules }) => {
-    const oxlintRules = rules.filter(runsInOxlint);
-    if (oxlintRules.length === 0) return [];
-    return [{ files, rules: Object.fromEntries(oxlintRules.map((rule) => [rule, "off"])) }];
+export function oxlintExceptions() {
+  return exceptions.flatMap((entry) => {
+    const rules = entry.rules.filter(runsInOxlint);
+    return rules.length === 0 ? [] : [{ ...entry, rules }];
   });
+}
+
+export function lintExceptions(): OxlintOverride[] {
+  return oxlintExceptions().map(({ files, rules }) => ({
+    files,
+    rules: Object.fromEntries(rules.map((rule) => [rule, "off"])),
+  }));
 }
