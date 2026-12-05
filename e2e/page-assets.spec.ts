@@ -22,6 +22,25 @@ test("every page loads its fonts and stylesheets from its own origin", async ({ 
   });
 });
 
+test("every page renders from the core font subsets without loading an extended font", async ({
+  context,
+}) => {
+  await checkEveryPage(context, async (page) => {
+    await page.evaluate(() => document.fonts.ready);
+    const extended = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .map(({ name }) => new URL(name).pathname)
+        .filter((pathname) => /-extended(?:-[^./]+)?\.woff2$/.test(pathname)),
+    );
+
+    expect(
+      extended,
+      "Run `npm run fonts` so characters used on this page move into the core font files, avoiding extended subset fetches and broken kerning",
+    ).toEqual([]);
+  });
+});
+
 test("every text field is large enough that iOS does not zoom in on focus", async ({ context }) => {
   await checkEveryPage(context, async (page) => {
     const small = await page
