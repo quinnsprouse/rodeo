@@ -9,11 +9,10 @@ const drift = 15;
 const letterClass = "inline-block whitespace-pre";
 
 function springEasing(duration: number, bounce: number) {
-  const { ease } = spring.applyToOptions({ duration, bounce });
-  if (typeof ease !== "function") return "ease-out";
+  const curve = spring({ keyframes: [0, 1], duration, bounce });
   const points = Array.from(
     { length: 48 },
-    (_, index) => Math.round(ease(index / 47) * 1000) / 1000,
+    (_, index) => Math.round(curve.next((index / 47) * duration).value * 1000) / 1000,
   );
   return `linear(${points.join(", ")})`;
 }
