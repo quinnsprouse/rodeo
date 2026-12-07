@@ -3,6 +3,7 @@
 @import "tailwindcss" source("../");
 @import "tw-animate-css";
 @import "./fonts.gen.css";
+@import "./theme-reset.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -167,18 +168,6 @@
 }
 
 @theme static {
-  --color-*: initial;
-  --text-*: initial;
-  --leading-*: initial;
-  --tracking-*: initial;
-  --font-*: initial;
-  --font-weight-*: initial;
-  --radius-*: initial;
-  --shadow-*: initial;
-  --inset-shadow-*: initial;
-  --drop-shadow-*: initial;
-  --text-shadow-*: initial;
-
   --font-ui: "Open Runde", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-brand: "Open Runde", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-editorial: "Open Runde", -apple-system, BlinkMacSystemFont, sans-serif;

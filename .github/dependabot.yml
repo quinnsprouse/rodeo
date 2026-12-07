@@ -6,12 +6,19 @@ updates:
       interval: weekly
       day: monday
     groups:
-      minor-and-patch:
+      production:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development:
+        dependency-type: development
         update-types:
           - minor
           - patch
         exclude-patterns:
           - vite-plus
+          - "@playwright/test"
       vite-plus-toolchain:
         patterns:
           - vite-plus
