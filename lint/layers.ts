@@ -62,7 +62,8 @@ const sharedRestrictions = {
     },
     {
       group: ["framer-motion"],
-      message: "Import from motion/react; framer-motion is the legacy package name.",
+      message:
+        "framer-motion is the legacy name of the motion package. Import m components from motion/react-m, hooks and AnimatePresence from motion/react, and animate from motion/mini. See docs/agents/UI_MOTION.md",
     },
     {
       group: ["react-loading-skeleton", "react-content-loader"],

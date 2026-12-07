@@ -32,6 +32,25 @@ export function Probe({ total }: { total: number }) { return <NumberFlow value={
 export function Probe() { return <TransitionLink href="/">Home</TransitionLink>; }`,
   },
   {
+    name: "motion components, which load the full library with the page",
+    rule: "rodeo(no-heavy-motion-imports)",
+    source: `import { motion } from "motion/react";
+export function Probe() { return <motion.div animate={{ opacity: 1 }} />; }`,
+  },
+  {
+    name: "the full animate where the mini one fits",
+    rule: "rodeo(no-heavy-motion-imports)",
+    file: "slide.ts",
+    source: `import { animate } from "motion";
+export function slide(element: HTMLElement) { return animate(element, { x: 8 }); }`,
+  },
+  {
+    name: "the legacy framer-motion package",
+    rule: "eslint(no-restricted-imports)",
+    source: `import { motion } from "framer-motion";
+export function Probe() { return <motion.div animate={{ opacity: 1 }} />; }`,
+  },
+  {
     name: "the bare cn package that shadcn add writes",
     rule: "eslint(no-restricted-imports)",
     layer: "src/components/ui",
@@ -184,6 +203,43 @@ export function PlanCard() {
         </article>
       </GlimmScope>
     </div>
+  );
+}`,
+  },
+  {
+    name: "m components under MotionProvider, and the mini animate with a spring",
+    source: `import { spring } from "motion";
+import { animate } from "motion/mini";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import type { ReactNode } from "react";
+import { MotionProvider } from "@/components/motion-provider";
+export function SettingsLayout({ children }: { children: ReactNode }) {
+  return <MotionProvider features="layout">{children}</MotionProvider>;
+}
+export function Notice({ shown }: { shown: boolean }) {
+  return (
+    <AnimatePresence initial={false}>
+      {shown && (
+        <m.p
+          key="notice"
+          layout
+          className="text-s text-muted-foreground"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          Saved
+        </m.p>
+      )}
+    </AnimatePresence>
+  );
+}
+export function nudge(element: HTMLElement) {
+  return animate(
+    element,
+    { transform: "translateX(8px)" },
+    { type: spring, bounce: 0.2, duration: 0.3 },
   );
 }`,
   },

@@ -53,6 +53,11 @@ export const exceptions: LintException[] = [
     why: "A philosophy figure plays for several seconds after the reader reaches it, longer than Playwright waits for one assertion, and its last frame is the only thing that says it finished.",
   },
   {
+    files: ["src/components/motion-provider.tsx"],
+    rules: ["rodeo/no-heavy-motion-imports"],
+    why: "MotionProvider is the one place that renders LazyMotion, so every m component under it loads its features on demand and honors reduced motion.",
+  },
+  {
     files: ["src/hooks/use-web-animation.ts"],
     rules: ["rodeo/no-manual-memoization"],
     why: "React runs a ref callback again whenever its identity changes, which would restart the animation, so the hook returns one whose identity is guaranteed instead of left to React Compiler.",
