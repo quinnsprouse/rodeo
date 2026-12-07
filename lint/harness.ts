@@ -18,6 +18,7 @@ import { afterAll, beforeAll } from "vite-plus/test";
 import { hermeticGitEnv } from "#tooling/git-env";
 import { run } from "#tooling/run";
 
+import { lintConfig } from "./config";
 import { isRodeoRuleName, pluginName, rodeoPlugin, type RodeoRuleName } from "./rodeo-rules";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -182,7 +183,6 @@ export function ruleProbes() {
   beforeAll(async () => {
     sandbox = sandboxes.temporary("rodeo-lint-rules-");
     symlinkSync(join(repoRoot, "node_modules"), join(sandbox, "node_modules"), "dir");
-    const { lintConfig } = await import("./config");
     writeFileSync(join(sandbox, ".oxlintrc.json"), JSON.stringify(probeConfig(lintConfig)));
     for (const { file, source } of probes) {
       mkdirSync(dirname(join(sandbox, file)), { recursive: true });
