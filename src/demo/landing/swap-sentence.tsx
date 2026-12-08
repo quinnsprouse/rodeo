@@ -3,6 +3,7 @@ import { Button as ChipButton } from "@ui-sdk/react/button";
 import { lazy, Suspense, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { StaticChipFace, type SwapChoice } from "@/demo/landing/swap-chip-face";
+import { useMotionPaused } from "@/demo/landing/use-motion-paused";
 import { useOnScreen } from "@/demo/landing/use-on-screen";
 import { usePageVisible } from "@/demo/landing/use-page-visible";
 import { useThemeRevealing } from "@/demo/landing/use-theme-revealing";
@@ -148,7 +149,8 @@ export function SwapSentence() {
   const hintId = useId();
   const sentence = useRef<HTMLParagraphElement>(null);
   const onScreen = useOnScreen(sentence);
-  const autoplay = !reducedMotion && visible && onScreen && !held && !revealing;
+  const paused = useMotionPaused();
+  const autoplay = !reducedMotion && !paused && visible && onScreen && !held && !revealing;
   const state = useSyncExternalStore(
     autoplay ? swapper.play : swapper.watch,
     swapper.getSnapshot,

@@ -65,6 +65,21 @@ test("swap chips play on their own when motion is allowed", async ({ page }) => 
   await expect(chip(page, "commit")).toBeVisible();
 });
 
+test("the pause button holds the swap chips until play is pressed", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Pause animations" }).click();
+  await page.clock.runFor(6000);
+  await expect(chip(page, "edit")).toBeVisible();
+
+  await page.getByRole("button", { name: "Play animations" }).click();
+  await page.clock.runFor(1000);
+  await expect(chip(page, "commit")).toBeVisible();
+});
+
 test("the scroll hint leads past the header and then gets out of the way", async ({ page }) => {
   await page.goto("/");
   const hint = page.getByRole("link", { name: "Scroll to how Rodeo works" });

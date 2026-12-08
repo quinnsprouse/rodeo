@@ -9,6 +9,7 @@ import { FileChange } from "@/demo/landing/checks-file-change";
 import { scenarios, type Scenario } from "@/demo/landing/checks-scenarios";
 import { ShimmerText } from "@/demo/landing/shimmer-text";
 import { StatusPill } from "@/demo/landing/status-pill";
+import { useMotionPaused } from "@/demo/landing/use-motion-paused";
 import { concealed, iconOut, iconSwap, reveal } from "@/demo/motion-classes";
 import { useBeats } from "@/demo/use-beats";
 import { usePlayOnView, type Playback } from "@/hooks/use-play-on-view";
@@ -16,17 +17,18 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { excludeFromMarkdown } from "@/lib/page-markdown";
 import { cn } from "@/lib/utils";
 
-function playbackFor(reducedMotion: boolean, switched: boolean, entrance: Playback): Playback {
-  if (reducedMotion) return "static";
+function playbackFor(still: boolean, switched: boolean, entrance: Playback): Playback {
+  if (still) return "static";
   return switched ? "playing" : entrance;
 }
 
 export function ChecksDemo({ className }: { className?: string }) {
   const reducedMotion = usePrefersReducedMotion();
+  const paused = useMotionPaused();
   const windowRef = useRef<HTMLDivElement>(null);
   const entrance = usePlayOnView(windowRef);
   const [switched, setSwitched] = useState(false);
-  const playback = playbackFor(reducedMotion, switched, entrance);
+  const playback = playbackFor(reducedMotion || paused, switched, entrance);
 
   return (
     <Tabs

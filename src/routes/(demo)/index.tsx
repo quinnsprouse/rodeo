@@ -8,6 +8,7 @@ import { ExternalLink } from "@/demo/external-link";
 import { ChecksSection } from "@/demo/landing/checks-section";
 import { Hero } from "@/demo/landing/hero";
 import { LighthouseSection } from "@/demo/landing/lighthouse-section";
+import { MotionToggle } from "@/demo/landing/motion-toggle";
 import { OpinionsSection } from "@/demo/landing/opinions-section";
 import { homePage } from "@/demo/landing/page";
 import { PageSection } from "@/demo/landing/page-section";
@@ -60,9 +61,10 @@ function SiteNav() {
 
 function Intro() {
   return (
-    <div className="flex min-h-svh flex-col pt-13 sm:pt-16">
+    <div className="relative flex min-h-svh flex-col pt-13 sm:pt-16">
       <Hero />
       <ScrollHint />
+      <MotionToggle className="absolute right-l bottom-s sm:right-xl sm:bottom-l" />
     </div>
   );
 }
