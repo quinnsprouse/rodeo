@@ -38,6 +38,13 @@ export function sitemapXml(pages: ListedPage[], origin: string) {
   ].join("\n");
 }
 
+function sourceSection() {
+  const links = site.llms.sourceLinks.map(
+    (link) => `- [${link.title}](${link.url}): ${link.description}`,
+  );
+  return links.length === 0 ? [] : ["## Source", "", ...links, ""];
+}
+
 export function llmsTxt(pages: ListedPage[], origin: string) {
   return [
     `# ${site.name}`,
@@ -53,9 +60,6 @@ export function llmsTxt(pages: ListedPage[], origin: string) {
         `- [${page.title}](${absoluteUrl(markdownPath(page.path), origin)}): ${page.description}`,
     ),
     "",
-    "## Source",
-    "",
-    ...site.llms.sourceLinks.map((link) => `- [${link.title}](${link.url}): ${link.description}`),
-    "",
+    ...sourceSection(),
   ].join("\n");
 }

@@ -297,3 +297,18 @@ test("the home page names its repository and keeps its links in the Markdown", a
   const philosophyUrl = new URL(String(await philosophy.getAttribute("href")), origin).href;
   expect(markdown).toContain(`[Read the philosophy](${philosophyUrl})`);
 });
+
+test("llms.txt links the rules agents follow in the repository", async ({ request }) => {
+  const index = await (await request.get("/llms.txt")).text();
+
+  expect(index).toMatch(/\]\(\S+\/AGENTS\.md\)/);
+});
+
+test("shared links credit the author's X handle", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.locator('meta[name="twitter:creator"]')).toHaveAttribute(
+    "content",
+    /^@\w{1,15}$/,
+  );
+});

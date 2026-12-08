@@ -1,3 +1,9 @@
+import { tailwindClassesTheThemeReplaced } from "./theme-classes.mjs";
+
+const themeNames = Object.entries(tailwindClassesTheThemeReplaced)
+  .map(([tailwind, theme]) => `${theme} not ${tailwind}`)
+  .join(", ");
+
 const splitByResponsibility =
   "Split by responsibility: return early, or move one concern into its own module.";
 
@@ -23,8 +29,11 @@ export const lintHints = {
   "eslint(complexity)": splitByResponsibility,
   "eslint(max-depth)": splitByResponsibility,
   "eslint(max-lines)": splitByResponsibility,
-  "shadcn(no-unknown-classes)":
-    "The Untitled theme replaced Tailwind's default scales, and src/styles/app.css defines its names: text-s not text-sm, rounded-s not rounded-md, font-heavy not font-bold.",
+  "shadcn(no-unknown-classes)": `src/styles/app.css defines every class name the theme has, and a Tailwind default it replaced is unknown${themeNames ? `: ${themeNames}` : ""}. A design that needs a new size, color, or radius gets a token there first.`,
+  "shadcn(no-arbitrary-values)":
+    "A length goes on the numeric scale, where one step is 4px: gap-3.5, not gap-[14px]. Brackets stay for layout the scale cannot express, such as max-w-[520px] and grid-cols-[1fr_2fr]. A type size, color, radius, or shadow takes a name from src/styles/app.css, so add a token there when the design needs a new one.",
+  "shadcn(no-raw-colors)":
+    "Give the color a token in src/styles/app.css and use its class. A size reported here as a color, such as text-sm, is a Tailwind default the theme does not define. Artwork copied as drawn, such as an illustration's SVG, keeps its colors through an entry for its folder in lint/exceptions.ts.",
   "landmines(no-flake-masking)":
     "This repo has no flaky-test tracker and no .oxlintrc.jsonc. Fix the wait. The allowlist the message means is suitesThatRunRealProcesses in lint/config.ts.",
   "landmines(no-test-doubles)": "This repo has no MSW. Use the real implementation.",

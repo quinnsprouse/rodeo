@@ -17,7 +17,9 @@ function main() {
     fail("The demo is removed, but the route tree was not regenerated. To finish:", stepsLeft);
     return;
   }
-  console.log("Removed the demo. Run npm run check:push to verify the starter.");
+  console.log(
+    "Removed the demo. Run npm run check:push to verify the starter, then follow Customize in README.md to make it yours.",
+  );
 }
 
 if (import.meta.main) main();

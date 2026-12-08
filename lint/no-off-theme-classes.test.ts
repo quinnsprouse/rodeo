@@ -1,21 +1,26 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { spacingNamesShadowingContainers } from "#tooling/theme-classes";
+
 import { ruleProbes } from "./harness";
 
 const { lint, probe, rulesHit } = ruleProbes();
+const shadowed = spacingNamesShadowingContainers.slice(0, 1);
+const logicalSizes = shadowed.flatMap((name) => [`max-inline-${name}`, `min-inline-${name}`]);
+const inlineSizes = shadowed.map((name) => `inline-${name}`);
 
 describe("no-off-theme-classes", () => {
   const offTheme = probe(`
 import { cva } from "class-variance-authority";
 const cn = (...classes: unknown[]) => classes.join(" ");
 export const variants = cva("border-b-2 hover:transition-all", {
-  variants: { size: { wide: "max-inline-xl", narrow: "min-inline-xs" } },
+  variants: { size: { fitted: "w-full ${logicalSizes.join(" ")}" } },
 });
 export function Probe({ className }: { className?: string }) {
   return (
     <div className={cn("md:border outline-none", className)}>
       <span className={\`border-x \${className ?? ""}\`} />
-      <span className="focus:outline-hidden inline-xl" />
+      <span className="focus:outline-hidden ${inlineSizes.join(" ")}" />
     </div>
   );
 }`);
@@ -23,19 +28,18 @@ export function Probe({ className }: { className?: string }) {
     expect(lint(offTheme).map((hit) => hit.message.split('"')[1])).toEqual([
       "border-b-2",
       "hover:transition-all",
-      "max-inline-xl",
-      "min-inline-xs",
+      ...logicalSizes,
       "md:border",
       "outline-none",
       "border-x",
       "focus:outline-hidden",
-      "inline-xl",
+      ...inlineSizes,
     ]);
   });
 
-  it("names the replacement for a shadowed logical size", () => {
+  it.for(shadowed)("names the replacement for the shadowed logical size %s", (name) => {
     expect(lint(offTheme)[2]?.message).toContain(
-      "Write max-w-xl for the container width, or max-inline-(--spacing-xl) for the spacing value.",
+      `Write max-w-${name} for the container width, or max-inline-(--spacing-${name}) for the spacing value.`,
     );
   });
 

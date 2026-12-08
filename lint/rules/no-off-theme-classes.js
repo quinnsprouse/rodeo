@@ -1,13 +1,14 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
-import { calleeName } from "./ast.js";
+import { spacingNamesShadowingContainers, themeClasses } from "#tooling/theme-classes";
 
-export const spacingNamesShadowingContainers = ["xs", "xl"];
+import { calleeName } from "./ast.js";
 
 const classFunctions = new Set(["cn", "cva", "clsx", "cx", "twMerge", "twJoin", "tv"]);
 const containerSize = new RegExp(
   String.raw`^(?:min-|max-)?inline-(${spacingNamesShadowingContainers.join("|")})$`,
 );
+const dividers = new Intl.ListFormat("en", { type: "disjunction" }).format(themeClasses.dividers);
 const focusReplacement = /^(?:outline|ring|inset-ring)(?:-|$)/;
 
 function removesOutline(utility) {
@@ -21,7 +22,10 @@ const checks = [
   },
   { messageId: "transitionAll", matches: (utility) => utility === "transition-all" },
   { messageId: "outline", matches: removesOutline },
-  { messageId: "logicalSize", matches: (utility) => containerSize.test(utility) },
+  {
+    messageId: "logicalSize",
+    matches: (utility) => spacingNamesShadowingContainers.length > 0 && containerSize.test(utility),
+  },
 ];
 
 function sizeReplacements(utility) {
@@ -96,12 +100,10 @@ export const noOffThemeClasses = defineRule({
         "Reject classes that bypass the theme: CSS borders, transition-all, a removed focus outline, and logical sizes whose names the spacing scale shadows.",
     },
     messages: {
-      border:
-        '"{{token}}" draws a CSS border. The theme draws every edge as a box shadow: use ring or inset-ring for an outline, and divider-t, divider-b, or divider-r for a divider. See docs/agents/UI_MOTION.md',
+      border: `"{{token}}" draws a CSS border. The theme draws every edge as a box shadow: use ring or inset-ring for an outline, and ${dividers} for a divider. See docs/agents/UI_MOTION.md`,
       transitionAll:
         '"{{token}}" animates every property, layout included. Name what moves, such as transition-colors or transition-[opacity,translate], with duration-(--motion-duration) ease-(--motion-easing). See docs/agents/UI_MOTION.md',
-      outline:
-        '"{{token}}" removes the theme\'s :focus-visible outline. Delete it, or replace the outline in the same class list with a focus-visible: style such as focus-visible:inset-ring-primary-transparent.',
+      outline: `"{{token}}" removes the theme's :focus-visible outline. Delete it, or replace the outline in the same class list with a focus-visible: style such as focus-visible:${themeClasses.focusRing}.`,
       logicalSize:
         "\"{{token}}\" resolves to the spacing scale, because the theme's spacing names shadow Tailwind's container names. Write {{width}} for the container width, or {{spacing}} for the spacing value.",
     },

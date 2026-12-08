@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BullSticker } from "@/components/stickers/bull";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { fonts, preloadFont } from "@/config/fonts";
-import { site } from "@/config/site";
+import { author, repository } from "@/config/site";
 import { ExternalLink } from "@/demo/external-link";
 import { ChecksSection } from "@/demo/landing/checks-section";
 import { Hero } from "@/demo/landing/hero";
@@ -49,7 +49,7 @@ function SiteNav() {
         <Link to="/philosophy" className={navLink}>
           Philosophy
         </Link>
-        <ExternalLink href={site.repository} className={navLink}>
+        <ExternalLink href={repository} className={navLink}>
           GitHub
         </ExternalLink>
         <ThemeToggle className="ml-xxs" />
@@ -103,15 +103,15 @@ function Home() {
               <Link to="/philosophy" className={footerLink}>
                 Philosophy
               </Link>
-              <ExternalLink href={site.repository} className={footerLink}>
+              <ExternalLink href={repository} className={footerLink}>
                 GitHub
               </ExternalLink>
             </nav>
           </div>
           <p className="text-xs text-muted-foreground">
             Made by{" "}
-            <ExternalLink href={site.author.url} className={inlineLink}>
-              {site.author.name}
+            <ExternalLink href={author.url} className={inlineLink}>
+              {author.name}
             </ExternalLink>
             . Built on{" "}
             {stack.map((tool, index) => (

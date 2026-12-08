@@ -3,6 +3,7 @@ Agent-ready starter: Vite+, TanStack Start, React 19, shadcn/ui on UI SDK, Tailw
 ## Commands
 
 - `npm run check` runs the fast checks. Run it while you work.
+- The hooks check each edit only in a session that started in this folder. In a session that started anywhere else, run `npm run check` after each change, and tell me to reopen the agent here.
 - `npm run check:push` adds the build, the dead-code check, and Playwright.
 
 ## Rules

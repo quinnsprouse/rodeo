@@ -9,16 +9,12 @@ test("robots.txt points crawlers at the sitemap", async ({ request }) => {
   expect(sitemap.headers()["content-type"]).toContain("application/xml");
 });
 
-test("llms.txt is titled with the site name and links the agent rules", async ({
-  page,
-  request,
-}) => {
+test("llms.txt is titled with the site name", async ({ page, request }) => {
   await page.goto("/");
   const siteName = await page.locator('meta[property="og:site_name"]').getAttribute("content");
   const index = await (await request.get("/llms.txt")).text();
 
   expect(index.split("\n")[0]).toBe(`# ${siteName}`);
-  expect(index).toMatch(/\]\(\S+\/AGENTS\.md\)/);
 });
 
 test("the page URL serves Markdown to agents and HTML to browsers", async ({ request }) => {
@@ -31,15 +27,6 @@ test("the page URL serves Markdown to agents and HTML to browsers", async ({ req
     headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
   });
   expect(browser.headers()["content-type"]).toContain("text/html");
-});
-
-test("shared links credit the author's X handle", async ({ page }) => {
-  await page.goto("/");
-
-  await expect(page.locator('meta[name="twitter:creator"]')).toHaveAttribute(
-    "content",
-    /^@\w{1,15}$/,
-  );
 });
 
 test("a trailing slash redirects permanently to the page", async ({ request }) => {

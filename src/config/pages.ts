@@ -87,12 +87,18 @@ function imageMeta(imageUrl: string, alt: string): HeadTag[] {
   ];
 }
 
+const authorMeta: HeadTag[] = site.author
+  ? [
+      { name: "twitter:site", content: `@${site.author.xHandle}` },
+      { name: "twitter:creator", content: `@${site.author.xHandle}` },
+    ]
+  : [];
+
 const siteMeta: HeadTag[] = [
   { property: "og:type", content: "website" },
   { property: "og:site_name", content: site.name },
   { name: "twitter:card", content: "summary_large_image" },
-  { name: "twitter:site", content: `@${site.author.xHandle}` },
-  { name: "twitter:creator", content: `@${site.author.xHandle}` },
+  ...authorMeta,
 ];
 
 export function pageHead(match: PageMatch | undefined, origin: string | undefined) {

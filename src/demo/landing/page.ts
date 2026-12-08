@@ -1,5 +1,5 @@
 import type { Page } from "@/config/pages";
-import { site } from "@/config/site";
+import { repository, site } from "@/config/site";
 import { website } from "@/lib/structured-data";
 
 export const homePage: Page = {
@@ -12,7 +12,7 @@ export const homePage: Page = {
         name: site.name,
         description,
         url,
-        codeRepository: site.repository,
+        codeRepository: repository,
         programmingLanguage: "TypeScript",
         runtimePlatform: "Node.js",
         license: "https://opensource.org/license/mit",

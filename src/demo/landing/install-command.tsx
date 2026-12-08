@@ -7,7 +7,7 @@ import {
   SnippetCopyButton,
   SnippetRoot,
 } from "@/components/ui/snippet-parts";
-import { site } from "@/config/site";
+import { installCommand } from "@/config/site";
 import { ShimmerText } from "@/demo/landing/shimmer-text";
 import { useOnScreen } from "@/demo/landing/use-on-screen";
 import { TerminalSticker } from "@/demo/stickers/hero";
@@ -15,7 +15,7 @@ import { useCopyCommand } from "@/hooks/use-copy-command";
 import { cn } from "@/lib/utils";
 
 export function InstallCommand() {
-  const { status, codeRef, copy } = useCopyCommand(site.installCommand);
+  const { status, codeRef, copy } = useCopyCommand(installCommand);
   const commandRef = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(commandRef);
 
@@ -25,7 +25,7 @@ export function InstallCommand() {
         <TerminalSticker className="size-[2em]" />
         <div ref={commandRef} className={cn(snippetCommand, "pr-m")}>
           <code ref={codeRef} className={snippetCode}>
-            <ShimmerText text={site.installCommand} shimmering={onScreen} />
+            <ShimmerText text={installCommand} shimmering={onScreen} />
           </code>
         </div>
         <SnippetCopyButton

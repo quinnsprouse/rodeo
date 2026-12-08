@@ -1,10 +1,29 @@
+export interface Site {
+  name: string;
+  tagline: string;
+  title: string;
+  description: string;
+  image: { path: string; version: string; alt: string };
+  author?: { name: string; url: string; xHandle: string };
+  llms: {
+    details: string;
+    sourceLinks: { title: string; url: string; description: string }[];
+  };
+}
+
 const tagline = "A free React starter for Claude Code and Codex.";
 const repositorySlug = "quinnsprouse/rodeo";
-const installCommand = `npx degit ${repositorySlug} my-app`;
-const repository = `https://github.com/${repositorySlug}`;
 const mainBranchFiles = `https://raw.githubusercontent.com/${repositorySlug}/main`;
 
-export const site = {
+export const installCommand = `npx degit ${repositorySlug} my-app`;
+export const repository = `https://github.com/${repositorySlug}`;
+export const author = {
+  name: "Quinn Sprouse",
+  url: "https://github.com/quinnsprouse",
+  xHandle: "QuinnSprouse",
+};
+
+export const site: Site = {
   name: "Rodeo",
   tagline,
   title: "Rodeo — React starter for Claude Code and Codex",
@@ -15,13 +34,7 @@ export const site = {
     version: "10180a93b944",
     alt: "Rodeo: React starter for Claude Code and Codex. Beside it, the purple bull sticker.",
   },
-  repository,
-  installCommand,
-  author: {
-    name: "Quinn Sprouse",
-    url: "https://github.com/quinnsprouse",
-    xHandle: "QuinnSprouse",
-  },
+  author,
   llms: {
     details: `${tagline} Start a project with \`${installCommand}\`, then point your agent at AGENTS.md. Each page below is also available as Markdown.`,
     sourceLinks: [
