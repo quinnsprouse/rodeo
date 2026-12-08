@@ -11,6 +11,8 @@
       "Bash(npm run test:watch:*)",
       "Bash(npm run build:*)",
       "Bash(npm run doctor:*)",
+      "Bash(scripts/capture:*)",
+      "Bash(npm run capture:*)",
       "Bash(vp lint:*)",
       "Bash(vp fmt:*)",
       "Bash(vp check:*)",

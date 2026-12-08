@@ -33,6 +33,11 @@ export const exceptions: LintException[] = [
     why: "Playwright serializes the function passed to page.evaluate and runs it in the browser, so its helpers must be nested inside it to exist there.",
   },
   {
+    files: ["scripts/lib/capture-page.mjs", "scripts/lib/capture-settle.mjs"],
+    rules: ["landmines/no-fixed-sleep"],
+    why: "A video records the page in real time, so a wait in it, and the hold on its last frame, have to take as long as they say.",
+  },
+  {
     files: ["scripts/fonts/audit.mjs"],
     rules: ["landmines/no-fixed-sleep"],
     why: "The font audit samples which glyphs a page draws while its animations play, so real time has to pass between samples.",

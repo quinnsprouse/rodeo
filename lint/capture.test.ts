@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { parseCapture, report, shotName, succeeded } from "#tooling/capture-cli";
+
+const desktop = { name: "desktop", width: 1280, height: 800 };
+const mobile = { name: "mobile", width: 390, height: 844 };
+
+describe("scripts/capture arguments", () => {
+  it("captures a route on a desktop viewport in the light scheme by default", () => {
+    expect(parseCapture(["/pricing"])).toEqual({
+      request: {
+        route: "/pricing",
+        viewports: [desktop],
+        schemes: ["light"],
+        motion: false,
+        fullPage: false,
+        video: false,
+        snapshot: false,
+        dpr: 1,
+        steps: [],
+      },
+    });
+  });
+
+  it("keeps the steps in the order given", () => {
+    const parsed = parseCapture([
+      "/",
+      "--shot",
+      "before",
+      "--click",
+      "text=Menu",
+      "--wait",
+      "200",
+      "--hover",
+      "text=Docs",
+      "--press",
+      "Enter",
+      "--scroll-to",
+      "#pricing",
+    ]);
+    expect(parsed.request?.steps).toEqual([
+      { action: "shot", target: "before" },
+      { action: "click", target: "text=Menu" },
+      { action: "wait", target: "200" },
+      { action: "hover", target: "text=Docs" },
+      { action: "press", target: "Enter" },
+      { action: "scroll-to", target: "#pricing" },
+    ]);
+  });
+
+  it("captures every viewport in every scheme it is given", () => {
+    const parsed = parseCapture(["/", "--viewport", "mobile,tablet,1024x768", "--scheme", "both"]);
+    expect(parsed.request?.viewports).toEqual([
+      mobile,
+      { name: "tablet", width: 768, height: 1024 },
+      { name: "1024x768", width: 1024, height: 768 },
+    ]);
+    expect(parsed.request?.schemes).toEqual(["light", "dark"]);
+  });
+
+  it("reads the options that shape the capture", () => {
+    const parsed = parseCapture([
+      "/",
+      "--full",
+      "--snapshot",
+      "--dpr",
+      "2",
+      "--of",
+      "main",
+      "--eval",
+      "document.title",
+      "--name",
+      "after",
+      "--origin",
+      "http://127.0.0.1:4000/ignored",
+    ]);
+    expect(parsed.request).toMatchObject({
+      fullPage: true,
+      snapshot: true,
+      motion: false,
+      dpr: 2,
+      of: "main",
+      evaluate: "document.title",
+      name: "after",
+      origin: "http://127.0.0.1:4000",
+    });
+  });
+
+  it("records a video with animations running", () => {
+    expect(parseCapture(["/", "--video"]).request).toMatchObject({ video: true, motion: true });
+  });
+
+  it.for([
+    { args: [], reason: "Name the route" },
+    { args: ["pricing"], reason: "Name the route" },
+    { args: ["/", "/pricing"], reason: "one route at a time" },
+    { args: ["/", "--shiny"], reason: "Unknown option --shiny" },
+    { args: ["/", "--click"], reason: "--click needs a value" },
+    { args: ["/", "--viewport", "huge"], reason: "--viewport takes desktop, tablet, mobile" },
+    { args: ["/", "--scheme", "sepia"], reason: "--scheme takes light, dark, or both" },
+    { args: ["/", "--dpr", "9"], reason: "--dpr takes a number from 1 to 3" },
+    { args: ["/", "--origin", "not a url"], reason: "--origin takes a URL" },
+    { args: ["/", "--name", "../escape"], reason: "--name takes letters" },
+    { args: ["/", "--shot", "../escape"], reason: "--shot takes letters" },
+  ])("rejects $args and says why", ({ args, reason }) => {
+    expect(parseCapture(args).error).toContain(reason);
+  });
+
+  it.for([
+    { args: ["--help"], command: "help" },
+    { args: ["/", "--stop"], command: "stop" },
+    { args: ["--ping"], command: "ping" },
+    { args: ["--warm"], command: "warm" },
+  ])("reads $args as the $command command", ({ args, command }) => {
+    expect(parseCapture(args)).toEqual({ command });
+  });
+});
+
+describe("scripts/capture file names", () => {
+  it("names the home page, the viewport, and the scheme", () => {
+    expect(shotName({ route: "/", name: undefined }, desktop, "light")).toBe("home-desktop-light");
+  });
+
+  it("flattens a nested route, drops its query, and ends with the label", () => {
+    expect(shotName({ route: "/Docs/getting-started?tab=2", name: "after" }, mobile, "dark")).toBe(
+      "docs-getting-started-mobile-dark-after",
+    );
+  });
+});
+
+describe("scripts/capture report", () => {
+  const clean = { label: "desktop light", files: ["/shots/home-desktop-light.png"], errors: [] };
+
+  it("prints the file and the time when the page is clean", () => {
+    expect(report([clean], 95.6)).toBe("/shots/home-desktop-light.png\nno browser errors, 96 ms");
+    expect(succeeded([clean])).toBe(true);
+  });
+
+  it("prints a note without failing the capture", () => {
+    const slow = { ...clean, notes: ["GET /events stayed open for 3 s."] };
+    expect(report([slow], 3100)).toBe(
+      "/shots/home-desktop-light.png\nnote: GET /events stayed open for 3 s.\nno browser errors, 3100 ms",
+    );
+    expect(succeeded([slow])).toBe(true);
+  });
+
+  it("lists every file of a capture in the order it was made", () => {
+    const recorded = {
+      ...clean,
+      files: ["/shots/home-before.png", "/shots/home.webm", "/shots/home.png"],
+    };
+    expect(report([recorded], 2000)).toBe(
+      "/shots/home-before.png\n/shots/home.webm\n/shots/home.png\nno browser errors, 2000 ms",
+    );
+  });
+
+  it("labels each variant's errors, failure, value, and snapshot when there are several", () => {
+    const broken = {
+      label: "mobile dark",
+      files: ["/shots/home-mobile-dark.png"],
+      failure: "--click text=Menu: no element matches this selector",
+      evaluated: '"Home"',
+      snapshot: '- main:\n  - heading "Home"',
+      errors: ["404 GET /missing.css"],
+    };
+    expect(report([clean, broken], 120)).toBe(
+      [
+        "/shots/home-desktop-light.png",
+        "/shots/home-mobile-dark.png",
+        "mobile dark: failed. --click text=Menu: no element matches this selector",
+        "mobile dark: browser errors",
+        "  404 GET /missing.css",
+        'mobile dark: eval "Home"',
+        "mobile dark: snapshot",
+        "  - main:",
+        '    - heading "Home"',
+        "see the errors above, 120 ms",
+      ].join("\n"),
+    );
+    expect(succeeded([clean, broken])).toBe(false);
+  });
+});

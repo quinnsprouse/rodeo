@@ -19,6 +19,8 @@ Test what a user can observe, end to end.
 - `e2e/pages.spec.ts` and `e2e/page-assets.spec.ts` check every page route, listed or not. Fix an axe violation instead of turning the rule off. When a page's first view needs more JavaScript than the shared budget, give that page its own budget and the reason in `pagesWithALargerBudget`.
 - A server stack trace in a passing run is a bug. The one exception is `Error: aborted` with `ECONNRESET`, which TanStack Start logs when the browser leaves a page before the response starts.
 
+**See your change.** `scripts/capture /route` screenshots a page and prints the PNG's path and the browser's errors, and `--help` lists the options. Its waits are simulated, so a capture takes a fraction of a second. The post-edit hook starts its browser and dev server after the first edit under `src/`. They stop after 20 idle minutes, or with `scripts/capture --stop`. A capture is for looking. For behavior that must keep working, write a Playwright test.
+
 **Keep guardrail tests fast.** Name a guardrail test `*.repo.test.ts` when it reads the repository as it stands. The Stop hook runs those after every turn that changes files, so keep each to milliseconds. It runs every other guardrail test only after tooling changes, and `toolingPaths` in `scripts/lib/project.mjs` lists the tooling. If a tool test reads an app file, add the file there. Start one process for many cases when they can share a run, as `lint/policy.test.ts` does. Test a hook by calling its handler in process.
 
 **The check:** change the internals without changing what a user sees. If the test fails, it tested the implementation.
