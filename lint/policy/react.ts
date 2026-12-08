@@ -17,26 +17,8 @@ return <input type="checkbox" aria-label="Notifications" checked />;
     source: `export function Probe() { return <button>Cancel</button>; }`,
   },
   {
-    name: "missing effect dependencies",
-    rule: "react-hooks-js(exhaustive-deps)",
-    source: `import { useEffect } from "react";
-export function Probe({ title }: { title: string }) {
-useEffect(() => { document.title = title; }, []);
-return null;
-}`,
-  },
-  {
-    name: "conditional hooks",
-    rule: "react-hooks-js(rules-of-hooks)",
-    source: `import { useEffect } from "react";
-export function Probe({ enabled }: { enabled: boolean }) {
-if (enabled) useEffect(() => { document.title = "Ready"; }, []);
-return null;
-}`,
-  },
-  {
-    name: "derived state synchronized through an effect",
-    rule: "react-hooks-js(set-state-in-effect)",
+    name: "effects",
+    rule: "rodeo(no-effects)",
     source: `import { useEffect, useState } from "react";
 export function Probe({ name }: { name: string }) {
 const [label, setLabel] = useState("");
@@ -45,11 +27,20 @@ return <span>{label}</span>;
 }`,
   },
   {
-    name: "async effect callbacks",
+    name: "missing hook dependencies",
     rule: "react-hooks-js(exhaustive-deps)",
-    source: `import { useEffect } from "react";
-export function Probe() {
-useEffect(async () => { await Promise.resolve(); }, []);
+    source: `import { useCallback } from "react";
+export function Probe({ title }: { title: string }) {
+const name = useCallback((node: HTMLElement | null) => node?.setAttribute("title", title), []);
+return <p ref={name} />;
+}`,
+  },
+  {
+    name: "conditional hooks",
+    rule: "react-hooks-js(rules-of-hooks)",
+    source: `import { useState } from "react";
+export function Probe({ enabled }: { enabled: boolean }) {
+if (enabled) useState(0);
 return null;
 }`,
   },
@@ -115,18 +106,35 @@ export function Probe() {
 }`,
   },
   {
-    name: "explicit behavior and external synchronization with cleanup",
-    source: `import { useEffect, useState } from "react";
+    name: "explicit behavior, an external store, and DOM work in a ref callback",
+    source: `import { useState, useSyncExternalStore } from "react";
 import * as z from "zod/mini";
 import { ProbeButton } from "${kitStandIn}";
 export const itemSchema = z.object({ id: z.string(), tab: z.catch(z.enum(["a", "b"]), "a") });
-export function Probe({ delay }: { delay: number }) {
-  const [ticks, setTicks] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setTicks((value) => value + 1), delay);
-    return () => window.clearInterval(timer);
-  }, [delay]);
-  return <ProbeButton>{ticks}</ProbeButton>;
+function subscribeToConnection(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+function isOnline() {
+  return navigator.onLine;
+}
+function onlineOnServer() {
+  return true;
+}
+export function Probe({ hint }: { hint: string }) {
+  const online = useSyncExternalStore(subscribeToConnection, isOnline, onlineOnServer);
+  const [width, setWidth] = useState(0);
+  function measure(node: HTMLButtonElement | null) {
+    if (!node) return undefined;
+    const observer = new ResizeObserver(() => setWidth(node.offsetWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }
+  return <ProbeButton ref={measure} title={hint}>{online ? width : "Offline"}</ProbeButton>;
 }
 export function label(status: "ready" | "failed") {
   switch (status) {

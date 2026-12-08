@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type Ref } from "react";
+import type { ComponentType, Ref } from "react";
 
 import type { StickerProps } from "@/components/stickers/frame";
 import {
@@ -7,6 +7,7 @@ import {
   ProseSticker,
   StaticAnalysisSticker,
 } from "@/demo/stickers/topics";
+import { useBeats } from "@/demo/use-beats";
 import { useHoveredData } from "@/demo/use-hovered-data";
 import type { Playback } from "@/hooks/use-play-on-view";
 import { cn } from "@/lib/utils";
@@ -57,20 +58,15 @@ const pyramidLayers: {
 
 const layerSteps = ["delay-0", "delay-90", "delay-180", "delay-270"];
 const entranceDuration = 700;
+const entranceBeats = [entranceDuration];
 
 type Entrance = "waiting" | "entering" | "settled";
 
 function useEntrance(playback: Playback): Entrance {
-  const [finished, setFinished] = useState(false);
-
-  useEffect(() => {
-    if (playback !== "playing") return;
-    const timer = window.setTimeout(() => setFinished(true), entranceDuration);
-    return () => window.clearTimeout(timer);
-  }, [playback]);
+  const finished = useBeats(entranceBeats, playback) >= 0;
 
   if (playback === "waiting") return "waiting";
-  return playback === "playing" && !finished ? "entering" : "settled";
+  return finished ? "settled" : "entering";
 }
 
 const focusMotion =

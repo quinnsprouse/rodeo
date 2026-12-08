@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 export type CopyStatus = "idle" | "copied" | "failed";
 
@@ -6,14 +6,6 @@ export function useCopyCommand(text: string) {
   const [status, setStatus] = useState<CopyStatus>("idle");
   const timeoutRef = useRef<number | null>(null);
   const codeRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        window.clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
 
   const selectCommand = () => {
     const selection = window.getSelection();

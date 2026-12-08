@@ -1,6 +1,6 @@
 import { ClientOnly } from "@tanstack/react-router";
 import { Button as ChipButton } from "@ui-sdk/react/button";
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { StaticChipFace, type SwapChoice } from "@/demo/landing/swap-chip-face";
 import { useOnScreen } from "@/demo/landing/use-on-screen";
@@ -63,6 +63,48 @@ function advance(state: SwapState, slot: number): SwapState {
   };
 }
 
+function createSwapper() {
+  let state: SwapState = { picks: slots.map(() => 0), next: 0, moved: false };
+  const listeners = new Set<() => void>();
+  let cancelNextSwap: (() => void) | undefined;
+
+  function scheduleNextSwap() {
+    const timer = window.setTimeout(
+      () => swap(state.next),
+      state.moved ? swapInterval : firstSwapDelay,
+    );
+    cancelNextSwap = () => window.clearTimeout(timer);
+  }
+
+  function swap(slot: number) {
+    state = advance(state, slot);
+    if (cancelNextSwap) {
+      cancelNextSwap();
+      scheduleNextSwap();
+    }
+    for (const listener of listeners) listener();
+  }
+
+  function watch(onChange: () => void) {
+    listeners.add(onChange);
+    return () => {
+      listeners.delete(onChange);
+    };
+  }
+
+  function play(onChange: () => void) {
+    const stopWatching = watch(onChange);
+    scheduleNextSwap();
+    return () => {
+      stopWatching();
+      cancelNextSwap?.();
+      cancelNextSwap = undefined;
+    };
+  }
+
+  return { swap, watch, play, getSnapshot: () => state };
+}
+
 interface ChipProps {
   choices: Choices;
   pick: number;
@@ -98,11 +140,7 @@ function Chip({ choices, pick, animate, hintId, onSwap, onHold }: ChipProps) {
 }
 
 export function SwapSentence() {
-  const [state, setState] = useState<SwapState>({
-    picks: slots.map(() => 0),
-    next: 0,
-    moved: false,
-  });
+  const [swapper] = useState(createSwapper);
   const [held, setHeld] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const visible = usePageVisible();
@@ -111,15 +149,11 @@ export function SwapSentence() {
   const sentence = useRef<HTMLParagraphElement>(null);
   const onScreen = useOnScreen(sentence);
   const autoplay = !reducedMotion && visible && onScreen && !held && !revealing;
-
-  useEffect(() => {
-    if (!autoplay) return;
-    const timer = window.setTimeout(
-      () => setState((current) => advance(current, current.next)),
-      state.moved ? swapInterval : firstSwapDelay,
-    );
-    return () => window.clearTimeout(timer);
-  }, [autoplay, state]);
+  const state = useSyncExternalStore(
+    autoplay ? swapper.play : swapper.watch,
+    swapper.getSnapshot,
+    swapper.getSnapshot,
+  );
 
   const [checkpointChip, catchChip, agentChip] = slots.map((choices, slot) => (
     <Chip
@@ -128,7 +162,7 @@ export function SwapSentence() {
       pick={state.picks[slot] ?? 0}
       animate={!reducedMotion}
       hintId={hintId}
-      onSwap={() => setState((current) => advance(current, slot))}
+      onSwap={() => swapper.swap(slot)}
       onHold={setHeld}
     />
   ));

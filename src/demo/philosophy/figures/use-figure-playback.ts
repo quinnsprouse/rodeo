@@ -1,7 +1,8 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useState, useSyncExternalStore, type RefObject } from "react";
 
 import type { Playback } from "@/hooks/use-play-on-view";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { noSubscription } from "@/lib/no-subscription";
 
 type Stage = "undecided" | "settled" | "waiting" | "cued" | "playing";
 
@@ -41,15 +42,26 @@ function nextStage(stage: Stage, entry: IntersectionObserverEntry): Stage {
   return stage === "waiting" && reached(entry) ? "playing" : stage;
 }
 
-export function useFigurePlayback(card: RefObject<Element | null>) {
-  const [stage, setStage] = useState<Stage>("undecided");
-  const enabled = !usePrefersReducedMotion();
+function createFigurePlayback(card: RefObject<Element | null>) {
+  let stage: Stage = "undecided";
 
-  useEffect(() => {
+  function subscribe(onChange: () => void) {
     const node = card.current;
-    if (!enabled || !node) return;
+    if (!node) return noSubscription();
 
     let latest: Stage = "undecided";
+    let frame = 0;
+    const move = (next: Stage) => {
+      stage = next;
+      onChange();
+    };
+    // why: A store update renders before the browser paints, so one frame would start playing
+    // before Chrome ever drew the waiting state. The second frame comes after that paint.
+    const playOncePainted = () => {
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => move("playing"));
+      });
+    };
     const stopWatching = () => {
       for (const observer of observers) observer.disconnect();
     };
@@ -58,22 +70,38 @@ export function useFigurePlayback(card: RefObject<Element | null>) {
       const next = nextStage(latest, entry);
       if (next === latest) return;
       latest = next;
-      setStage(next);
+      move(next);
       if (next !== "waiting") stopWatching();
+      if (next === "cued") playOncePainted();
     };
     const observers = [
       new IntersectionObserver(report, pastThePlayLine),
       new IntersectionObserver(report, whollyOnScreen),
     ];
     for (const observer of observers) observer.observe(node);
-    return stopWatching;
-  }, [card, enabled]);
+    if (stage === "cued") playOncePainted();
 
-  useEffect(() => {
-    if (stage !== "cued") return;
-    const frame = window.requestAnimationFrame(() => setStage("playing"));
-    return () => window.cancelAnimationFrame(frame);
-  }, [stage]);
+    return () => {
+      stopWatching();
+      window.cancelAnimationFrame(frame);
+    };
+  }
+
+  return { subscribe, getSnapshot: () => stage };
+}
+
+function undecidedOnServer(): Stage {
+  return "undecided";
+}
+
+export function useFigurePlayback(card: RefObject<Element | null>) {
+  const [figure] = useState(() => createFigurePlayback(card));
+  const enabled = !usePrefersReducedMotion();
+  const stage = useSyncExternalStore(
+    enabled ? figure.subscribe : noSubscription,
+    figure.getSnapshot,
+    undecidedOnServer,
+  );
 
   return {
     playback: enabled ? playbackAt[stage] : "static",

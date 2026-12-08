@@ -4,13 +4,13 @@ import { useRef, useState } from "react";
 
 import { Icon } from "@/components/icon";
 import { BullSticker } from "@/components/stickers/bull";
+import { activeRowFollower } from "@/demo/follow-active-row";
 import { FileChange } from "@/demo/landing/checks-file-change";
 import { scenarios, type Scenario } from "@/demo/landing/checks-scenarios";
 import { ShimmerText } from "@/demo/landing/shimmer-text";
 import { StatusPill } from "@/demo/landing/status-pill";
 import { concealed, iconOut, iconSwap, reveal } from "@/demo/motion-classes";
 import { useBeats } from "@/demo/use-beats";
-import { useFollowActiveRow } from "@/demo/use-follow-active-row";
 import { usePlayOnView, type Playback } from "@/hooks/use-play-on-view";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { excludeFromMarkdown } from "@/lib/page-markdown";
@@ -158,9 +158,8 @@ function Conversation({
   story: Storyline;
   beat: number;
 }) {
-  const steps = useRef<HTMLUListElement>(null);
   const working = isWorking(story, beat);
-  const focus = useFollowActiveRow(steps, working ? beat : undefined, "data-step");
+  const followWorkingStep = activeRowFollower(working ? beat : undefined, "data-step");
 
   return (
     <div className="flex flex-col gap-m p-m lg:divider-r">
@@ -173,9 +172,8 @@ function Conversation({
       >
         {scenario.prompt}
       </p>
-      <ul ref={steps} className="relative isolate flex flex-col gap-xs text-s">
+      <ul ref={followWorkingStep} className="relative isolate flex flex-col gap-xs text-s">
         <span
-          ref={focus}
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute inset-x-0 top-0 -z-10 follow-active-row rounded-m bg-muted",

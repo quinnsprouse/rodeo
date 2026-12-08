@@ -2,6 +2,7 @@ import { definePlugin } from "vite-plus/lint/plugins";
 
 import { noComments } from "./rules/no-comments.js";
 import { noDisableDirectives } from "./rules/no-disable-directives.js";
+import { noEffects } from "./rules/no-effects.js";
 import { noHeavyMotionImports } from "./rules/no-heavy-motion-imports.js";
 import { noImportMetaEnv } from "./rules/no-import-meta-env.js";
 import { noManualMemoization } from "./rules/no-manual-memoization.js";
@@ -143,6 +144,7 @@ export const rules = {
   "no-import-meta-env": noImportMetaEnv,
   "server-fn-requires-validator": serverFnRequiresValidator,
   "no-state-from-props": noStateFromProps,
+  "no-effects": noEffects,
   "no-module-scope-browser-globals": noModuleScopeBrowserGlobals,
   "no-window-navigation": noWindowNavigation,
   "no-off-theme-classes": noOffThemeClasses,
