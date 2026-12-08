@@ -71,6 +71,18 @@ test.describe("scripts/capture", () => {
       "A new browser's page has run for one simulated second to settle and five to wait",
     ).toBeGreaterThanOrEqual(6000);
 
+    const copied = await captureWith(
+      "/",
+      "--click",
+      "role=button[name=/^Copy /]",
+      "--wait",
+      "1500",
+      "--snapshot",
+    );
+    expect(copied.stdout, "The timeout due at the end of the wait has run").not.toContain(
+      "Copied to clipboard",
+    );
+
     const hovered = await captureWith(
       "/",
       "--hover",

@@ -227,10 +227,13 @@ export function simulatedPace({ page, clock }, { animates = false } = {}) {
     settle: () => settle(),
     shot,
     snap: (take) => take(),
+    // why: Chrome ends a grant before it runs a timer due at the grant's last millisecond, so a
+    // wait of three seconds would show two ticks of a one-second interval. One more millisecond
+    // runs that timer.
     async wait(milliseconds) {
       settled = undefined;
       await still();
-      await passed(milliseconds);
+      await passed(milliseconds + 1);
       await still();
     },
     async waitFor(locator, timeout) {
