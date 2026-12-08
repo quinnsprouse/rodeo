@@ -92,3 +92,34 @@ test("a chosen theme overrides the system theme, after a reload and a system cha
   expect(await chromePaintedBackground(page)).toBe(chosen);
   await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
 });
+
+test("switching back to the system's theme follows the system again", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const dark = await chromePaintedBackground(page);
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await backgroundChangesFrom(page, dark);
+
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect.poll(async () => (await pageColors(page)).background).toBe(dark);
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
+
+  await changeSystemScheme(page, "light");
+  const light = await backgroundChangesFrom(page, dark);
+  expect(brightness(light)).toBeGreaterThan(brightness(dark));
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the page follows the system theme", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/");
+    const dark = (await pageColors(page)).background;
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect
+      .poll(async () => brightness((await pageColors(page)).background))
+      .toBeGreaterThan(brightness(dark));
+  });
+});

@@ -14,30 +14,37 @@ export type Canvas = keyof typeof canvases;
 
 const storageKey = "rodeo-theme";
 const systemDark = "(prefers-color-scheme: dark)";
+export const followsSystem = "light dark";
+const schemeMeta = 'meta[name="color-scheme"]';
 
-function themeFromStorage(key: string, darkQuery: string): Theme {
+function chosenTheme(key: string): Theme | undefined {
   let stored: string | null;
   try {
     stored = localStorage.getItem(key);
   } catch {
     stored = null;
   }
-  if (stored === "dark" || stored === "light") return stored;
+  return stored === "dark" || stored === "light" ? stored : undefined;
+}
+
+function systemTheme(darkQuery: string): Theme {
   return matchMedia(darkQuery).matches ? "dark" : "light";
 }
 
-function writeTheme(theme: Theme) {
+function writeTheme(theme: Theme, scheme: string, metaSelector: string) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
+  root.classList.toggle("light", theme === "light");
   root.style.colorScheme = theme;
+  document.querySelector(metaSelector)?.setAttribute("content", scheme);
 }
 
-export const themeInitScript = `try{var t=(${String(themeFromStorage)})(${JSON.stringify(storageKey)},${JSON.stringify(systemDark)});t==="dark"&&(${String(writeTheme)})(t)}catch(e){}`;
+export const themeInitScript = `try{var c=(${String(chosenTheme)})(${JSON.stringify(storageKey)});(${String(writeTheme)})(c||(${String(systemTheme)})(${JSON.stringify(systemDark)}),c||${JSON.stringify(followsSystem)},${JSON.stringify(schemeMeta)})}catch(e){}`;
 
 const subscribers = new Set<() => void>();
 
 export function applyTheme(theme: Theme) {
-  writeTheme(theme);
+  writeTheme(theme, chosenTheme(storageKey) ?? followsSystem, schemeMeta);
   for (const notify of subscribers) notify();
 }
 
@@ -63,7 +70,8 @@ export function subscribeToTheme(onChange: () => void) {
 
 export function setTheme(theme: Theme, apply: (theme: Theme) => void = snapToTheme) {
   try {
-    localStorage.setItem(storageKey, theme);
+    if (theme === systemTheme(systemDark)) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey, theme);
   } catch {
     // why: localStorage throws when the browser blocks site storage, and the theme should
     // still apply to this page.
@@ -72,7 +80,7 @@ export function setTheme(theme: Theme, apply: (theme: Theme) => void = snapToThe
 }
 
 function storedOrSystemTheme() {
-  return themeFromStorage(storageKey, systemDark);
+  return chosenTheme(storageKey) ?? systemTheme(systemDark);
 }
 
 function followSystem() {

@@ -14,7 +14,7 @@ import { fonts, preloadFont } from "@/config/fonts";
 import { currentPage, pageHead } from "@/config/pages";
 import { useTheme } from "@/hooks/use-theme";
 import { publicOrigin } from "@/lib/page-url";
-import { canvases, themeInitScript, type Canvas } from "@/lib/theme";
+import { canvases, followsSystem, themeInitScript, type Canvas } from "@/lib/theme";
 
 import appCss from "@/styles/app.css?url";
 
@@ -69,6 +69,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         {/* why: TanStack Router reruns head() in the browser, and the minified function text there
             differs from the server's, so a head script would run twice. */}
+        <meta name="color-scheme" content={followsSystem} suppressHydrationWarning />
         <ScriptOnce>{themeInitScript}</ScriptOnce>
         <HeadContent />
         <BrowserChrome canvas={canvas} />
