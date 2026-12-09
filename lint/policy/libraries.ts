@@ -1,3 +1,5 @@
+import { themeClasses as theme } from "#tooling/theme-classes";
+
 import { kitStandIn, type Probe, type PolicyTopic, type RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
@@ -56,7 +58,7 @@ export function Probe() { return <motion.div animate={{ opacity: 1 }} />; }`,
     layer: "src/components/ui",
     source: `import { cn } from "cn";
 export function Probe({ className }: { className?: string }) {
-  return <span className={cn("text-s", className)} />;
+  return <span className={cn("${theme.text}", className)} />;
 }`,
   },
   {
@@ -112,7 +114,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 export function Probe({ icon = CheckmarkCircle02Icon, className }: { icon?: IconSvgElement; className?: string }) {
-  return <Icon icon={icon} className={cn("text-s", className)} aria-hidden="true" />;
+  return <Icon icon={icon} className={cn("${theme.text}", className)} aria-hidden="true" />;
 }`,
   },
   {
@@ -125,9 +127,9 @@ interface Profile { name: string; bio: string }
 const sampleProfile: Profile = { name: "Sample Person", bio: "One line about this person." };
 function ProfileCard({ profile }: { profile: Profile }) {
   return (
-    <article className="space-y-xs rounded-m bg-card p-m">
-      <h2 className="text-l font-heavy">{profile.name}</h2>
-      <p className="text-s text-muted-foreground">{profile.bio}</p>
+    <article className="${theme.radius} ${theme.surface} p-${theme.space}">
+      <h2 className="${theme.heading} ${theme.weight}">{profile.name}</h2>
+      <p className="${theme.text} ${theme.mutedText}">{profile.bio}</p>
     </article>
   );
 }
@@ -161,7 +163,7 @@ export function CopyButton() {
 }
 export function Total({ total }: { total: number }) {
   return (
-    <p className="text-xl font-heavy tabular-nums">
+    <p className="${theme.heading} ${theme.weight} tabular-nums">
       <TextMorph>{\`$\${total.toLocaleString("en")}\`}</TextMorph>
     </p>
   );
@@ -195,8 +197,8 @@ export function PlanCard() {
   return (
     <div className="h-[200px] *:h-full">
       <GlimmScope ref={scope} curve={0.06} bandTight={34}>
-        <article className="h-full rounded-m bg-card p-m">
-          <p className="text-l font-heavy">{plan}</p>
+        <article className="h-full ${theme.radius} ${theme.surface} p-${theme.space}">
+          <p className="${theme.heading} ${theme.weight}">{plan}</p>
           <ProbeButton onClick={() => scope.current?.play({ change: () => setPlan("Pro") })}>
             Upgrade
           </ProbeButton>
@@ -224,7 +226,7 @@ export function Notice({ shown }: { shown: boolean }) {
         <m.p
           key="notice"
           layout
-          className="text-s text-muted-foreground"
+          className="${theme.text} ${theme.mutedText}"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

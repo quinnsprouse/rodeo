@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 
 import { Icon } from "@/components/icon";
 import { Snippet } from "@/components/ui/snippet";
-import { site } from "@/config/site";
+import { installCommand, repository } from "@/config/site";
 import { ExternalLink } from "@/demo/external-link";
 import { EditSticker, PushSticker } from "@/demo/stickers/swap";
 import { StaticAnalysisSticker } from "@/demo/stickers/topics";
@@ -28,10 +28,10 @@ export function StartCta() {
         TanStack Start, React 19, Tailwind v4, and shadcn/ui come set up.
       </p>
 
-      <Snippet text={site.installCommand} className="mt-xl w-full" />
+      <Snippet text={installCommand} className="mt-xl w-full" />
 
       <div className="mt-l flex flex-wrap items-center gap-l text-s font-medium">
-        <ExternalLink href={site.repository} className={link}>
+        <ExternalLink href={repository} className={link}>
           <Icon icon={Github01Icon} className="size-4" aria-hidden="true" />
           GitHub
         </ExternalLink>{" "}

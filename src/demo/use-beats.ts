@@ -1,19 +1,44 @@
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import type { Playback } from "@/hooks/use-play-on-view";
+import { noSubscription } from "@/lib/no-subscription";
+
+const beforeFirstBeat = -1;
+
+function createBeatClock(delays: readonly number[]) {
+  let beat = beforeFirstBeat;
+
+  function subscribe(onChange: () => void) {
+    let timer = 0;
+    function waitForNextBeat() {
+      const delay = delays[beat + 1];
+      if (delay === undefined) return;
+      timer = window.setTimeout(() => {
+        beat += 1;
+        onChange();
+        waitForNextBeat();
+      }, delay);
+    }
+    waitForNextBeat();
+    return () => window.clearTimeout(timer);
+  }
+
+  return { subscribe, getSnapshot: () => beat };
+}
+
+function beatOnServer() {
+  return beforeFirstBeat;
+}
 
 export function useBeats(delays: readonly number[], playback: Playback) {
-  const [beat, setBeat] = useState(-1);
-  const last = delays.length - 1;
-  const delay = delays[beat + 1] ?? 0;
+  const [clock] = useState(() => createBeatClock(delays));
+  const beat = useSyncExternalStore(
+    playback === "playing" ? clock.subscribe : noSubscription,
+    clock.getSnapshot,
+    beatOnServer,
+  );
 
-  useEffect(() => {
-    if (playback !== "playing" || beat >= last) return;
-    const timer = window.setTimeout(() => setBeat((current) => current + 1), delay);
-    return () => window.clearTimeout(timer);
-  }, [playback, beat, last, delay]);
-
-  if (playback === "static") return last;
-  if (playback === "waiting") return -1;
+  if (playback === "static") return delays.length - 1;
+  if (playback === "waiting") return beforeFirstBeat;
   return beat;
 }

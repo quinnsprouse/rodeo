@@ -5,6 +5,10 @@ export { expect };
 // why: Chromium logs a console error for every 404 response, including the page's own document.
 export const notFoundResponse = /the server responded with a status of 404/;
 
+// why: TanStack Router leaves the promise of a view transition it starts unhandled, and Chromium
+// rejects that promise when the next navigation begins before the transition ends.
+const skippedViewTransition = /Transition was skipped/;
+
 function located(page: Page | null, text: string) {
   return `${page?.url() ?? "no page"}: ${text}`;
 }
@@ -28,7 +32,8 @@ export const test = base.extend<{ expectedBrowserErrors: RegExp[] }>({
     const errors = collectBrowserErrors(context);
     await provide(context);
     const unexpected = errors.filter(
-      (error) => !expectedBrowserErrors.some((expected) => expected.test(error)),
+      (error) =>
+        ![skippedViewTransition, ...expectedBrowserErrors].some((expected) => expected.test(error)),
     );
     expect(unexpected, "The pages threw or logged errors").toEqual([]);
   },

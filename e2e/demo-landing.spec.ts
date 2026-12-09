@@ -65,6 +65,21 @@ test("swap chips play on their own when motion is allowed", async ({ page }) => 
   await expect(chip(page, "commit")).toBeVisible();
 });
 
+test("the pause button holds the swap chips until play is pressed", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Pause animations" }).click();
+  await page.clock.runFor(6000);
+  await expect(chip(page, "edit")).toBeVisible();
+
+  await page.getByRole("button", { name: "Play animations" }).click();
+  await page.clock.runFor(1000);
+  await expect(chip(page, "commit")).toBeVisible();
+});
+
 test("the scroll hint leads past the header and then gets out of the way", async ({ page }) => {
   await page.goto("/");
   const hint = page.getByRole("link", { name: "Scroll to how Rodeo works" });
@@ -296,4 +311,19 @@ test("the home page names its repository and keeps its links in the Markdown", a
   const philosophy = page.getByRole("main").getByRole("link", { name: "Read the philosophy" });
   const philosophyUrl = new URL(String(await philosophy.getAttribute("href")), origin).href;
   expect(markdown).toContain(`[Read the philosophy](${philosophyUrl})`);
+});
+
+test("llms.txt links the rules agents follow in the repository", async ({ request }) => {
+  const index = await (await request.get("/llms.txt")).text();
+
+  expect(index).toMatch(/\]\(\S+\/AGENTS\.md\)/);
+});
+
+test("shared links credit the author's X handle", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.locator('meta[name="twitter:creator"]')).toHaveAttribute(
+    "content",
+    /^@\w{1,15}$/,
+  );
 });

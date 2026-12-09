@@ -1,5 +1,5 @@
 import { spring } from "motion";
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { stickerWindow, type SwapChoice } from "@/demo/landing/swap-chip-face";
 import { cn } from "@/lib/utils";
@@ -133,11 +133,9 @@ function morph(root: HTMLElement, previous: Letter[], word: string) {
 }
 
 function Word({ word }: { word: string }) {
-  const root = useRef<HTMLSpanElement>(null);
   const letters = useRef<Letter[]>([]);
 
-  useLayoutEffect(() => {
-    const node = root.current;
+  function spell(node: HTMLSpanElement | null) {
     if (!node) return;
     if (letters.current.length === 0) {
       letters.current = graphemes(word).map((char) => ({ char, node: letterNode(char) }));
@@ -145,25 +143,25 @@ function Word({ word }: { word: string }) {
       return;
     }
     letters.current = morph(node, letters.current, word);
-  }, [word]);
+  }
 
   return (
     <>
       <span className="sr-only">{word}</span>
-      <span ref={root} aria-hidden="true" className="relative inline-flex" />
+      <span ref={spell} aria-hidden="true" className="relative inline-flex" />
     </>
   );
 }
 
 function Stickers({ choices, pick }: { choices: readonly SwapChoice[]; pick: number }) {
-  const frame = useRef<HTMLSpanElement>(null);
   const shown = useRef(pick);
 
-  useLayoutEffect(() => {
+  function swap(frame: HTMLSpanElement | null) {
+    if (!frame) return;
     const previous = shown.current;
     shown.current = pick;
-    const stickers = frame.current?.children;
-    if (previous === pick || !stickers) return;
+    if (previous === pick) return;
+    const stickers = frame.children;
     const swing = choices[pick]?.swing ?? 1;
     const outSwing = choices[previous]?.swing ?? 1;
     stickers[pick]?.animate(
@@ -179,10 +177,10 @@ function Stickers({ choices, pick }: { choices: readonly SwapChoice[]; pick: num
       { opacity: [1, 0], transform: ["none", `scale(0.5) rotate(${5 * outSwing}deg)`] },
       { duration: 200, easing: "ease-out" },
     );
-  }, [pick, choices]);
+  }
 
   return (
-    <span ref={frame} className={stickerWindow} aria-hidden="true">
+    <span ref={swap} className={stickerWindow} aria-hidden="true">
       {choices.map(({ word, Sticker }, index) => (
         <Sticker
           key={word}

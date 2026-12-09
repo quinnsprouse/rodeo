@@ -5,6 +5,7 @@ import { dirname, join, relative } from "node:path";
 import { beforeAll, describe, it } from "vite-plus/test";
 
 import { scratchDirectory } from "#tooling/project";
+import { tailwindClassesTheThemeReplaced, themeUtilities } from "#tooling/theme-classes";
 
 import { diagnosticsByFile, ignoredByGit, repoRoot, runJson, withSandbox } from "./harness";
 import { codeShapeProbes } from "./policy/code-shape";
@@ -16,6 +17,7 @@ import { layerPrefix, standIns, type PolicyTopic, type Probe } from "./policy/pr
 import { reactProbes } from "./policy/react";
 import { stylingProbes } from "./policy/styling";
 import { testProbes } from "./policy/tests";
+import { compiledDeclarations } from "./theme-css";
 
 const require = createRequire(import.meta.url);
 const vp = join(dirname(require.resolve("vite-plus/package.json")), "bin/vp");
@@ -104,6 +106,15 @@ function codesFor(path: string) {
   return (diagnostics.get(path) ?? []).map(({ code }) => code);
 }
 
+function reportsFor(path: string) {
+  return (diagnostics.get(path) ?? []).map(({ code, message }) => `${code}: ${message}`);
+}
+
+function reported(path: string) {
+  const reports = reportsFor(path);
+  return reports.length === 0 ? "Lint reported nothing." : `Lint reported:\n${reports.join("\n")}`;
+}
+
 function helpFor(path: string) {
   return (diagnostics.get(path) ?? []).flatMap(({ help }) => (help === undefined ? [] : [help]));
 }
@@ -152,7 +163,7 @@ beforeAll(async () => {
 
 describe("Lint policy", () => {
   it.for(rejected)("rejects $name", (probe, { expect }) => {
-    expect(codesFor(probePath(probe))).toEqual(
+    expect(codesFor(probePath(probe)), reported(probePath(probe))).toEqual(
       expect.arrayContaining([expect.stringContaining(probe.rule)]),
     );
   });
@@ -162,11 +173,28 @@ describe("Lint policy", () => {
   });
 
   it.for(allowed)("allows $name", (probe, { expect }) => {
-    expect(codesFor(probePath(probe))).toEqual([]);
+    expect(reportsFor(probePath(probe))).toEqual([]);
   });
 
   it.for(allowedFiles)("allows the repository file $name", ({ path }, { expect }) => {
-    expect(codesFor(path)).toEqual([]);
+    expect(reportsFor(path)).toEqual([]);
+  });
+
+  it("borrows only theme classes that src/styles/app.css defines", async ({ expect }) => {
+    const defined = await compiledDeclarations(themeUtilities);
+    expect(
+      themeUtilities.filter((utility) => !defined.has(utility)),
+      "The theme no longer defines these classes. Name its own in scripts/lib/theme-classes.mjs, which the probes, the lint messages, and the lint hints read.",
+    ).toEqual([]);
+  });
+
+  it("lists as replaced only Tailwind classes the theme leaves undefined", async ({ expect }) => {
+    const replaced = Object.keys(tailwindClassesTheThemeReplaced);
+    const defined = await compiledDeclarations(replaced);
+    expect(
+      replaced.filter((utility) => defined.has(utility)),
+      "The theme defines these classes, so lint accepts them. Remove them from tailwindClassesTheThemeReplaced in scripts/lib/theme-classes.mjs.",
+    ).toEqual([]);
   });
 
   it("writes its probes only where Git ignores them", async ({ expect }) => {

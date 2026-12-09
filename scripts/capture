@@ -1,0 +1,15 @@
+#!/bin/sh
+root=${0%/*}/..
+state=${CAPTURE_STATE:-$root/.scratch/capture}
+
+if [ -r "$state/socket" ] && read -r socket <"$state/socket"; then
+  printf '%s\0' "$@" |
+    curl --silent --fail-with-body --max-time 180 --unix-socket "$socket" \
+      --data-binary @- http://capture/ 2>/dev/null
+  case $? in
+    0) exit 0 ;;
+    22) exit 1 ;;
+  esac
+fi
+
+exec node "$root/scripts/capture.mjs" "$@"

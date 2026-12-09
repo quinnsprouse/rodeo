@@ -4,6 +4,7 @@ import { extname, isAbsolute, relative } from "node:path";
 import { hintsFor } from "#tooling/lint-hints";
 import { checkableExtensions, lintableExtensions, typedExtensions } from "#tooling/project";
 
+import { warmCapture } from "./capture-warmup.mjs";
 import { editTargets } from "./edit-targets.mjs";
 import { runHook, truncate } from "./hook-io.mjs";
 import { physicalPath } from "./physical-path.mjs";
@@ -125,6 +126,10 @@ export async function postEditFeedback(input, { root }) {
     );
   }
   const problems = await problemsIn(files, root);
+  warmCapture(
+    root,
+    files.map(({ projectPath }) => projectPath),
+  );
   return problems.length > 0 ? feedback(problems.join("\n\n")) : null;
 }
 

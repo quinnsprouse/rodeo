@@ -11,6 +11,7 @@
     "build": "tsc -b tsconfig.app.json && vp build --logLevel error",
     "preview": "vp preview",
     "start": "node .output/server/index.mjs",
+    "capture": "scripts/capture",
     "fonts": "node scripts/fonts/generate.mjs",
     "prepare": "node scripts/setup.mjs",
     "setup": "node scripts/setup.mjs",

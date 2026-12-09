@@ -2,12 +2,14 @@ import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 
 import { Icon } from "@/components/icon";
 import { pyramidSectionId } from "@/demo/landing/pyramid-section";
+import { useMotionPaused } from "@/demo/landing/use-motion-paused";
 import { useScrolledPast } from "@/demo/landing/use-scrolled-past";
 import { excludeFromMarkdown } from "@/lib/page-markdown";
 import { cn } from "@/lib/utils";
 
 export function ScrollHint() {
   const scrolled = useScrolledPast(24);
+  const paused = useMotionPaused();
 
   return (
     <a
@@ -22,7 +24,7 @@ export function ScrollHint() {
       Scroll
       <Icon
         icon={ArrowDown01Icon}
-        className={cn("size-4", !scrolled && "motion-safe:animate-nudge")}
+        className={cn("size-4", !scrolled && !paused && "motion-safe:animate-nudge")}
         aria-hidden="true"
       />
     </a>

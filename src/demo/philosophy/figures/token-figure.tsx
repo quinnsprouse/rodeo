@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import { concealed, reveal } from "@/demo/motion-classes";
 import { Figure, timeline, useFigure } from "@/demo/philosophy/figures/figure";
@@ -6,12 +6,9 @@ import { overhead, rodeoOverhead, task } from "@/demo/philosophy/figures/token-p
 import { useHoveredData } from "@/demo/use-hovered-data";
 import { cn } from "@/lib/utils";
 
-const loadParticles = () => import("@/demo/philosophy/figures/particles");
-const CoinSpills = lazy(() => loadParticles().then((mod) => ({ default: mod.CoinSpills })));
-
-function preloadParticles() {
-  void loadParticles();
-}
+const CoinSpills = lazy(() =>
+  import("@/demo/philosophy/figures/particles").then((mod) => ({ default: mod.CoinSpills })),
+);
 
 const beats = timeline({ task: 150, comments: 650, tests: 560, docs: 560, legend: 600 });
 
@@ -78,10 +75,6 @@ export function TokenBarsFigure() {
   const { hovered: focused, handlers } = useHoveredData("part");
   const spilled =
     playback === "playing" ? overhead.filter((item) => beat >= beats.at(item.part)).length : 0;
-
-  useEffect(() => {
-    if (playback === "waiting") preloadParticles();
-  }, [playback]);
 
   return (
     <Figure

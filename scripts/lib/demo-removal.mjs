@@ -64,7 +64,31 @@ function withoutDemoBudgets(text) {
     .replace("}[] = [\n];", "}[] = [];");
 }
 
+const siteShape = /^export interface Site \{\n[\s\S]*?^\}\n/m;
+const siteImage = /^ {2}image: \{\n[\s\S]*?^ {2}\},\n/m;
+
+const stillRodeo = (text) => text.includes('name: "Rodeo"');
+
+function withStarterIdentity(text) {
+  const [shape] = siteShape.exec(text) ?? [];
+  const [image] = siteImage.exec(text) ?? [];
+  if (!stillRodeo(text) || !shape || !image) return text;
+  return `${shape}
+export const site: Site = {
+  name: "My App",
+  tagline: "Make it yours in src/config/site.ts.",
+  title: "My App",
+  description: "Say what your app does in one sentence. Search results and shared links show it.",
+${image}  llms: {
+    details: "Each page below is also available as Markdown.",
+    sourceLinks: [],
+  },
+};
+`;
+}
+
 const kitEdits = [
+  { file: "src/config/site.ts", edit: withStarterIdentity, mustChange: stillRodeo },
   {
     file: "src/styles/app.css",
     edit: (text) => text.replace('\n@import "../demo/demo.css";\n', ""),
@@ -79,11 +103,15 @@ function demoFiles() {
 }
 
 function editProblems() {
-  return kitEdits.flatMap(({ file, edit }) => {
+  return kitEdits.flatMap(({ file, edit, mustChange }) => {
     if (!existsSync(join(root, file))) return [`${file}: missing, so this script can't edit it.`];
-    const leftover = edit(read(file))
-      .split("\n")
-      .filter((line) => demoReference.test(line));
+    const edited = edit(read(file));
+    if (mustChange?.(read(file)) && edited === read(file)) {
+      return [
+        `${file}: still names Rodeo, and this script can't find the parts it replaces with placeholders.`,
+      ];
+    }
+    const leftover = edited.split("\n").filter((line) => demoReference.test(line));
     return leftover.length === 0
       ? []
       : [`${file}: still refers to the demo after this script's edit:\n${leftover.join("\n")}`];

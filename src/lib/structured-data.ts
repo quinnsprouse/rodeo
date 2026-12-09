@@ -1,6 +1,6 @@
 import { site } from "@/config/site";
 
-export const author = {
+export const author = site.author && {
   "@type": "Person",
   name: site.author.name,
   url: site.author.url,

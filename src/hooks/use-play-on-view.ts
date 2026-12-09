@@ -1,18 +1,22 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useState, useSyncExternalStore, type RefObject } from "react";
 
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { noSubscription } from "@/lib/no-subscription";
 
 export type Playback = "static" | "waiting" | "playing";
 
-export function usePlayOnView(ref: RefObject<Element | null>): Playback {
-  const [playback, setPlayback] = useState<Playback>("static");
-  const enabled = !usePrefersReducedMotion();
+function createPlayOnView(ref: RefObject<Element | null>) {
+  let playback: Playback = "static";
 
-  useEffect(() => {
+  function subscribe(onChange: () => void) {
     const node = ref.current;
-    if (!enabled || !node) return;
+    if (!node) return noSubscription();
 
     let firstReport = true;
+    const move = (next: Playback) => {
+      playback = next;
+      onChange();
+    };
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
@@ -22,10 +26,10 @@ export function usePlayOnView(ref: RefObject<Element | null>): Playback {
             observer.disconnect();
             return;
           }
-          setPlayback("waiting");
+          move("waiting");
         }
         if (entry.isIntersecting) {
-          setPlayback("playing");
+          move("playing");
           observer.disconnect();
         }
       },
@@ -33,7 +37,23 @@ export function usePlayOnView(ref: RefObject<Element | null>): Playback {
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [ref, enabled]);
+  }
+
+  return { subscribe, getSnapshot: () => playback };
+}
+
+function staticOnServer(): Playback {
+  return "static";
+}
+
+export function usePlayOnView(ref: RefObject<Element | null>): Playback {
+  const [view] = useState(() => createPlayOnView(ref));
+  const enabled = !usePrefersReducedMotion();
+  const playback = useSyncExternalStore(
+    enabled ? view.subscribe : noSubscription,
+    view.getSnapshot,
+    staticOnServer,
+  );
 
   return enabled ? playback : "static";
 }

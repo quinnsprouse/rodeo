@@ -1,3 +1,9 @@
+import {
+  spacingNamesShadowingContainers,
+  tailwindClassesTheThemeReplaced,
+  themeClasses as theme,
+} from "#tooling/theme-classes";
+
 import { kitStandIn, type Probe, type PolicyTopic, type RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
@@ -26,7 +32,7 @@ const rejected: RejectedProbe[] = [
     name: "padding on a kit component, even from the theme scale",
     rule: "shadcn(no-restyle)",
     source: `import { ProbeButton } from "${kitStandIn}";
-export function Probe() { return <ProbeButton className="px-l">Save</ProbeButton>; }`,
+export function Probe() { return <ProbeButton className="px-${theme.space}">Save</ProbeButton>; }`,
   },
   {
     name: "restyling a kit component",
@@ -38,11 +44,6 @@ export function Probe() { return <ProbeButton className="bg-brand">Save</ProbeBu
     name: "inline style properties",
     rule: "shadcn(no-inline-styles)",
     source: `export function Probe({ value }: { value: number }) { return <div style={{ width: \`\${value}%\` }} />; }`,
-  },
-  {
-    name: "Tailwind default scales the theme replaced",
-    rule: "shadcn(no-unknown-classes)",
-    source: `export function Probe() { return <p className="text-sm font-bold">Ready</p>; }`,
   },
   {
     name: "classes Tailwind cannot generate",
@@ -65,11 +66,16 @@ export function Probe() { return <ProbeButton className="bg-brand">Save</ProbeBu
     rule: "rodeo(no-off-theme-classes)",
     source: `export function Probe() { return <a href="/" className="outline-none">Home</a>; }`,
   },
-  {
+  ...Object.keys(tailwindClassesTheThemeReplaced).map((tailwindClass) => ({
+    name: `${tailwindClass}, a Tailwind default the theme replaced`,
+    rule: "shadcn(no-",
+    source: `export function Probe() { return <p className="${tailwindClass}">Ready</p>; }`,
+  })),
+  ...spacingNamesShadowingContainers.slice(0, 1).map((name) => ({
     name: "logical sizes whose names the spacing scale shadows",
     rule: "rodeo(no-off-theme-classes)",
-    source: `export function Probe() { return <main className="max-inline-xl">Ready</main>; }`,
-  },
+    source: `export function Probe() { return <main className="max-inline-${name}">Ready</main>; }`,
+  })),
 ];
 
 const allowed: Probe[] = [
@@ -78,8 +84,8 @@ const allowed: Probe[] = [
     layer: "src/components/ui",
     source: `export function Probe() {
   return (
-    <div className="ring-1 ring-border divider-b transition-colors duration-(--motion-duration) ease-(--motion-easing)">
-      <span className="max-w-xl outline-none focus-visible:inset-ring-primary-transparent" />
+    <div className="ring-1 ${theme.edge} ${theme.dividers[0]} transition-colors duration-(--motion-duration) ease-(--motion-easing)">
+      <span className="max-w-xl outline-none focus-visible:${theme.focusRing}" />
     </div>
   );
 }`,

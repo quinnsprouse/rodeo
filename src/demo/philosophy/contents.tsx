@@ -1,18 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { useRef } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
+import { activeRowFollower } from "@/demo/follow-active-row";
 import { sections } from "@/demo/philosophy/sections";
 import { useActiveSection } from "@/demo/philosophy/use-active-section";
-import { useFollowActiveRow } from "@/demo/use-follow-active-row";
 import { cn } from "@/lib/utils";
 
 const sectionIds = sections.map((section) => section.id);
 
 export function Contents() {
   const active = useActiveSection(sectionIds);
-  const contents = useRef<HTMLOListElement>(null);
-  const marker = useFollowActiveRow(contents, active, "data-section");
+  const followActiveSection = activeRowFollower(active, "data-section");
 
   return (
     <aside className="xl:sticky xl:top-[88px] xl:self-start xl:justify-self-end">
@@ -26,8 +24,8 @@ export function Contents() {
           </Link>
           <ThemeToggle className="-my-2.5 -mr-2.5" />
         </div>
-        <div className="relative mt-xxl hidden text-s xl:block">
-          <ol ref={contents} className="space-y-s">
+        <div ref={followActiveSection} className="relative mt-xxl hidden text-s xl:block">
+          <ol className="space-y-s">
             {sections.map((section) => (
               <li key={section.id} data-section={section.id}>
                 <a
@@ -44,7 +42,6 @@ export function Contents() {
             ))}
           </ol>
           <span
-            ref={marker}
             aria-hidden="true"
             className={cn(
               "pointer-events-none absolute top-0 -left-s follow-active-row w-0.5 rounded-full bg-foreground",

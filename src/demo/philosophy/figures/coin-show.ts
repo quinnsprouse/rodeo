@@ -64,6 +64,10 @@ export function createCoinShow(canvas: HTMLCanvasElement) {
   }
 
   function draw(now: number) {
+    if (!canvas.isConnected) {
+      frame = 0;
+      return;
+    }
     const sinceLastFrame = now - previous;
     previous = now;
     const tossed = began.flatMap((start, spill) =>
@@ -88,10 +92,6 @@ export function createCoinShow(canvas: HTMLCanvasElement) {
       if (frame !== 0) return;
       previous = now;
       frame = window.requestAnimationFrame(draw);
-    },
-    stop() {
-      window.cancelAnimationFrame(frame);
-      painter?.clear();
     },
   };
 }

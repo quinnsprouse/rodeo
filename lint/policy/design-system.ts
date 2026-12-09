@@ -1,3 +1,5 @@
+import { themeClasses as theme } from "#tooling/theme-classes";
+
 import type { Probe, PolicyTopic, RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
@@ -65,7 +67,7 @@ export function Probe() {
   {
     name: "a class forced with the important modifier",
     rule: "design-system(no-important)",
-    source: `export function Probe() { return <p className="mt-m!">Ready</p>; }`,
+    source: `export function Probe() { return <p className="mt-${theme.space}!">Ready</p>; }`,
   },
   {
     name: "an icon-only Button with no name",
@@ -87,17 +89,17 @@ const allowed: Probe[] = [
   {
     name: "a decorative layer that covers the screen",
     source: `export function Probe() {
-  return <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-muted" />;
+  return <div aria-hidden="true" className="pointer-events-none fixed inset-0 ${theme.surface}" />;
 }`,
   },
   {
-    name: "a named icon Button with the quiet variant, placed by its className",
+    name: "a named icon Button, placed by its className",
     source: `import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 export function Probe({ onSave }: { onSave: () => void }) {
   return (
-    <Button variant="quiet" size="icon" aria-label="Save" onClick={onSave} className="mt-m size-10">
+    <Button size="icon" aria-label="Save" onClick={onSave} className="mt-${theme.space} size-10">
       <Icon icon={Tick02Icon} aria-hidden="true" />
     </Button>
   );
@@ -112,8 +114,8 @@ import { cn } from "@/lib/utils";
 type ProbeSwitchProps = ComponentProps<typeof Switch> & { variant?: "default" | "quiet"; size?: "default" | "small" };
 export function ProbeSwitch({ variant = "default", size = "default", className, ...props }: ProbeSwitchProps) {
   return (
-    <Switch data-variant={variant} data-size={size} className={cn("inline-flex rounded-full bg-muted", className)} {...props}>
-      <SwitchThumb className="block rounded-full bg-background" />
+    <Switch data-variant={variant} data-size={size} className={cn("inline-flex rounded-full ${theme.surface}", className)} {...props}>
+      <SwitchThumb className="block rounded-full ${theme.surface}" />
     </Switch>
   );
 }`,

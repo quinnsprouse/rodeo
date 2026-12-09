@@ -5,7 +5,18 @@
 @import "./fonts.gen.css";
 @import "./theme-reset.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* The second rule is for a page whose JavaScript never ran. The theme script sets .light or
+   .dark on <html>, so a page with neither class follows the system. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where(.light, .light *)) {
+      @slot;
+    }
+  }
+}
 
 /* Untitled theme. Its values came from the Graphical download. color-1 is the brand purple, and
    Open Runde replaces GT Standard M. The block repeats on .light and .dark because Chrome
@@ -156,7 +167,7 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 }
 
 .light {
@@ -274,9 +285,20 @@
   * {
     @apply border-border;
   }
+  /* Each value is the font's x-height divided by its units per em, from its OS/2 table: Open
+     Runde, then Geist Mono. The browser scales a fallback font to the same x-height, so text
+     keeps its size when the web font swaps in. Recompute a value when its font changes. */
   html {
     text-wrap: pretty;
+    font-size-adjust: 0.5455;
     -webkit-tap-highlight-color: transparent;
+  }
+  code,
+  kbd,
+  samp,
+  pre,
+  .font-data {
+    font-size-adjust: 0.53;
   }
   body {
     @apply bg-background font-ui text-m font-regular text-foreground;

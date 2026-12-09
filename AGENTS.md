@@ -3,12 +3,15 @@ Agent-ready starter: Vite+, TanStack Start, React 19, shadcn/ui on UI SDK, Tailw
 ## Commands
 
 - `npm run check` runs the fast checks. Run it while you work.
+- The hooks check each edit only in a session that started in this folder. In a session that started anywhere else, run `npm run check` after each change, and tell me to reopen the agent here.
 - `npm run check:push` adds the build, the dead-code check, and Playwright.
+- `scripts/capture /route` screenshots a page and prints the browser's errors. Use it to see a change instead of writing a browser script. `--help` lists the options.
 
 ## Rules
 
 - **Lint, the hooks, and the tests enforce the rules, and each error names its fix.** Fix the cause it names.
 - **UI work follows `GUI.md`.**
+- **Show UI work.** After a change a user can see, run `scripts/capture` and show the result. If you could not capture it, say so.
 - **Plans, notes, and generated output go in `.scratch/`.**
 
 ## What you need from me
