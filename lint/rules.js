@@ -1,16 +1,22 @@
 import { definePlugin } from "vite-plus/lint/plugins";
 
+import { noBroadHasVariants } from "./rules/no-broad-has-variants.js";
 import { noComments } from "./rules/no-comments.js";
 import { noDisableDirectives } from "./rules/no-disable-directives.js";
 import { noEffects } from "./rules/no-effects.js";
+import { noFreshStoreSnapshot } from "./rules/no-fresh-store-snapshot.js";
 import { noHeavyMotionImports } from "./rules/no-heavy-motion-imports.js";
 import { noImportMetaEnv } from "./rules/no-import-meta-env.js";
+import { noLayoutTransitionClasses } from "./rules/no-layout-transition-classes.js";
 import { noManualMemoization } from "./rules/no-manual-memoization.js";
 import { noModuleScopeBrowserGlobals } from "./rules/no-module-scope-browser-globals.js";
 import { noOffThemeClasses } from "./rules/no-off-theme-classes.js";
+import { noPromiseCreatedInRender } from "./rules/no-promise-created-in-render.js";
 import { noRaisedTestTimeout } from "./rules/no-raised-test-timeout.js";
 import { noStateFromProps } from "./rules/no-state-from-props.js";
+import { noWholeIconPackImport } from "./rules/no-whole-icon-pack-import.js";
 import { noWindowNavigation } from "./rules/no-window-navigation.js";
+import { routerStateRequiresSelect } from "./rules/router-state-requires-select.js";
 import { serverFnRequiresValidator } from "./rules/server-fn-requires-validator.js";
 import { submitRequiresAgentConfirm } from "./rules/submit-requires-agent-confirm.js";
 
@@ -152,6 +158,12 @@ export const rules = {
   "no-heavy-motion-imports": noHeavyMotionImports,
   "no-raised-test-timeout": noRaisedTestTimeout,
   "submit-requires-agent-confirm": submitRequiresAgentConfirm,
+  "no-broad-has-variants": noBroadHasVariants,
+  "no-fresh-store-snapshot": noFreshStoreSnapshot,
+  "no-layout-transition-classes": noLayoutTransitionClasses,
+  "no-promise-created-in-render": noPromiseCreatedInRender,
+  "no-whole-icon-pack-import": noWholeIconPackImport,
+  "router-state-requires-select": routerStateRequiresSelect,
 };
 
 export default definePlugin({ meta: { name: pluginName }, rules });

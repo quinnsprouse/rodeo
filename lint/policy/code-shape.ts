@@ -4,7 +4,7 @@ const rejected: RejectedProbe[] = [
   {
     name: "inline dependency suppressions",
     rule: "rodeo(no-disable-directives)",
-    source: `/* oxlint-disable react-hooks-js/exhaustive-deps */
+    source: `/* oxlint-disable react-hooks/exhaustive-deps */
 import { useEffect } from "react";
 export function Probe({ title }: { title: string }) {
 useEffect(() => { document.title = title; }, []);

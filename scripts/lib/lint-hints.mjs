@@ -11,8 +11,14 @@ const kitOwnsUiSdk =
   '"Use Button" means Button from @/components/ui/button, and the message names the kit component even before the kit has one. Add the missing component to src/components/ui, the only folder that imports UI SDK, from @ui-sdk/react/<component>, and build the feature from it.';
 
 export const lintHints = {
-  "react-hooks-js(todo)":
+  "react(todo)":
     "React Compiler cannot compile this component, often because it calls import() in its body or has a try without a catch. Move an import() to module scope. For a pending flag around an async submit, drop the try/finally and pass an async function to startTransition from useTransition.",
+  "react-doctor(tanstack-start-loader-parallel-fetch)":
+    "Start requests that don't need each other's result together: const [user, stats] = await Promise.all([getUser(), getStats()]). A check that must finish first, such as a redirect for a signed-out visitor, goes in beforeLoad. When the page can show before a request finishes, return its promise without awaiting it and read it with use() inside SkeletonSuspense.",
+  "react-doctor(rerender-lazy-state-init)":
+    "Pass a function, and React calls it once: useState(() => buildIndex()).",
+  "react-doctor(no-permanent-will-change)":
+    "Delete the class. The browser gives an element its own layer while its transform or opacity animates.",
   "jsx-a11y(label-has-associated-control)":
     "The rule cannot see htmlFor through {...props}, so skip shadcn's Label wrapper. Wrap the control in a native <label>, or give the control an id from useId() and point <label htmlFor> at it. UI SDK's Field with FieldLabel passes too.",
   "design-system(no-rebuilt-primitives)": kitOwnsUiSdk,

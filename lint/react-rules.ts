@@ -1,0 +1,33 @@
+export const reactCompilerRules = {
+  "react/rules-of-hooks": "error",
+  "react/exhaustive-deps": "error",
+  "react/error-boundaries": "error",
+  "react/globals": "error",
+  "react/immutability": "error",
+  "react/incompatible-library": "error",
+  "react/preserve-manual-memoization": "error",
+  "react/purity": "error",
+  "react/refs": "error",
+  "react/set-state-in-effect": "error",
+  "react/set-state-in-render": "error",
+  "react/static-components": "error",
+  "react/unsupported-syntax": "error",
+  "react/todo": "error",
+  "react/use-memo": "error",
+  "react/void-use-memo": "error",
+} as const;
+
+export const performanceRules = {
+  "react-doctor/tanstack-start-loader-parallel-fetch": "error",
+  "react-doctor/rerender-lazy-state-init": "error",
+  "react-doctor/no-layout-property-animation": "error",
+  "react-doctor/no-large-animated-blur": "error",
+  "react-doctor/no-permanent-will-change": "error",
+  "react-doctor/no-unbounded-animation-frame-loop": "error",
+  "react-doctor/no-unthrottled-scroll-mutation": "error",
+  "react-doctor/client-passive-event-listeners": "error",
+  "react-doctor/no-img-without-dimensions": "error",
+  "react-doctor/no-img-lazy-with-high-fetchpriority": "error",
+  "react-doctor/rendering-script-defer-async": "error",
+  "react-doctor/no-json-parse-stringify-clone": "error",
+} as const;

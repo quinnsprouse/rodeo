@@ -7,7 +7,9 @@ import { isGeneratedPath } from "#tooling/project";
 import { spacingNamesShadowingContainers, themeUtilities } from "#tooling/theme-classes";
 
 import { repoRoot } from "./harness";
-import { appCss, compiledDeclarations, tailwindTheme } from "./theme-css";
+import { slowHasShape } from "./has-selectors";
+import { layoutProperty } from "./rules/no-layout-transition-classes.js";
+import { appCss, compiledDeclarations, compiledSelectors, tailwindTheme } from "./theme-css";
 
 const appDirectory = join(repoRoot, "src");
 
@@ -29,11 +31,13 @@ const source = filesUnder(appDirectory, [".ts", ".tsx"])
   .map((file) => readFileSync(file, "utf8"))
   .join("\n");
 
-const declared = filesUnder(appDirectory, [".css"]).flatMap((file) =>
-  declaredNames(readFileSync(file, "utf8")).map((name) => ({
-    name,
-    file: relative(repoRoot, file),
-  })),
+const stylesheets = filesUnder(appDirectory, [".css"]).map((file) => ({
+  file: relative(repoRoot, file),
+  css: readFileSync(file, "utf8"),
+}));
+
+const declared = stylesheets.flatMap(({ file, css }) =>
+  declaredNames(css).map((name) => ({ name, file })),
 );
 
 const lintAdvice = themeUtilities.join(" ");
@@ -44,6 +48,68 @@ const unused = declared.filter(({ name }) => !named(name, source) && !named(name
 describe("Stylesheets", () => {
   it("declare only utilities and classes that a source file uses or a lint message tells agents to use", () => {
     expect(unused, "Delete each unused rule from its stylesheet, or use it.").toEqual([]);
+  });
+});
+
+const hasFixes = {
+  broad:
+    "ends in an element with no class or attribute, so Chrome restyles everything under the :has() on each DOM change. End it in a class, as [:where(.group):has(a)_&]: does, or put :has() on the element it styles.",
+  root: "hangs :has() on the document, so every DOM change makes Chrome check the whole page. Set a data attribute on <html> in the event handler that changes the state, and style from that.",
+};
+
+function topLevelRules(css: string) {
+  const rules: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < css.length; index += 1) {
+    const character = css.charAt(index);
+    if (character === "{") depth += 1;
+    if (character !== "}") continue;
+    depth -= 1;
+    if (depth === 0) {
+      rules.push(css.slice(start, index + 1));
+      start = index + 1;
+    }
+  }
+  return rules;
+}
+
+function slowHasSelectors(selectors: readonly string[]) {
+  return selectors.flatMap((selector) => {
+    const shape = slowHasShape(selector);
+    return shape === null ? [] : [`${selector} ${hasFixes[shape]}`];
+  });
+}
+
+const statedReason = /\/\*\s*why:(?:\s+\S+){6,}\s*\*\//;
+
+function layoutTransitions(rule: string) {
+  if (statedReason.test(rule)) return [];
+  const name =
+    /([^{};]+)\{/.exec(rule.replaceAll(/\/\*[\s\S]*?\*\//g, ""))?.[1]?.trim() ?? "A rule";
+  return [...rule.matchAll(/transition(?:-property)?\s*:([^;}]+)/g)]
+    .flatMap(([, value = ""]) => value.split(","))
+    .map((part) => part.trim().split(/\s+/)[0] ?? "")
+    .filter((property) => layoutProperty.test(property))
+    .map((property) => `${name} transitions ${property}`);
+}
+
+describe("Selectors and transitions", () => {
+  it("compile to no :has() selector that makes Chrome restyle a whole subtree", async () => {
+    const candidates = [...new Set(source.split(/[\s"'`]+/))];
+    const selectors = await compiledSelectors(candidates);
+    expect(slowHasSelectors(selectors)).toEqual([]);
+  });
+
+  it("transition no layout property in a stylesheet without a stated reason", () => {
+    expect(
+      stylesheets.flatMap(({ file, css }) =>
+        topLevelRules(css).flatMap((rule) =>
+          layoutTransitions(rule).map((found) => `${file}: ${found}`),
+        ),
+      ),
+      "A transition of a layout property lays out the page again on every frame. Animate translate, scale, or opacity instead. If the element has to change size, say why in a comment inside the rule, of at least six words: /* why: ... */",
+    ).toEqual([]);
   });
 });
 

@@ -200,7 +200,7 @@ function proveTheToolHooks() {
     lintProbe,
     'import { useEffect } from "react";\nexport function Probe({ title }: { title: string }) {\n  useEffect(() => { document.title = title; }, []);\n  return null;\n}\n',
   );
-  assert.match(postEdit(lintProbe), /react-hooks-js\(exhaustive-deps\)/);
+  assert.match(postEdit(lintProbe), /react-hooks\(exhaustive-deps\)/);
   rmSync(lintProbe);
 
   assert.match(guardDecision('git commit -m "feat: x" --no-verify'), /"permissionDecision":"deny"/);

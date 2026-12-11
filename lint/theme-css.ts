@@ -40,3 +40,9 @@ export async function compiledDeclarations(utilities: readonly string[]) {
     ),
   );
 }
+
+export async function compiledSelectors(candidates: readonly string[]) {
+  const compiler = await compile(appCss, { base: dirname(appStylesheet), loadStylesheet });
+  const css = compiler.build([...candidates]);
+  return [...css.matchAll(/^\s*([^@{}\s][^{};]*?)\s*\{/gm)].map(([, selector = ""]) => selector);
+}

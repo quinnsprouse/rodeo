@@ -3,11 +3,8 @@ import type { OxlintOverride } from "vite-plus/lint";
 import type { LintNamespace } from "./config";
 import type { pluginName, RodeoRuleId } from "./rodeo-rules";
 
-const doctorNamespace = "react-doctor";
-
 type OxlintRuleId = `${Exclude<LintNamespace, typeof pluginName>}/${string}`;
-type DoctorRuleId = `${typeof doctorNamespace}/${string}`;
-type RuleId = RodeoRuleId | OxlintRuleId | DoctorRuleId;
+type RuleId = RodeoRuleId | OxlintRuleId;
 
 type LintException = { files: string[]; rules: RuleId[]; why: string };
 
@@ -89,14 +86,9 @@ export const exceptions: LintException[] = [
   },
 ];
 
-function runsInOxlint(rule: RuleId) {
-  return !rule.startsWith(`${doctorNamespace}/`);
-}
-
 export function lintExceptions(): OxlintOverride[] {
-  return exceptions.flatMap(({ files, rules }) => {
-    const oxlintRules = rules.filter(runsInOxlint);
-    if (oxlintRules.length === 0) return [];
-    return [{ files, rules: Object.fromEntries(oxlintRules.map((rule) => [rule, "off"])) }];
-  });
+  return exceptions.map(({ files, rules }) => ({
+    files,
+    rules: Object.fromEntries(rules.map((rule) => [rule, "off"])),
+  }));
 }

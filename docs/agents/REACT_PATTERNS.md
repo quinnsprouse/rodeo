@@ -1,6 +1,6 @@
 # React
 
-Lint bans effects and enforces the rules of hooks and state seeded from props, and React Compiler handles memoization. What's left is judgment.
+Lint bans effects and enforces the rules of hooks and state seeded from props, and React Compiler handles memoization. Lint also rejects a store snapshot that is new on every call, a promise that render creates for `use()`, and router state read without `select`. What's left is judgment.
 
 **Effects are banned.** `useEffect`, `useLayoutEffect`, and `useInsertionEffect` are lint errors. Pick the replacement by what the code is for:
 
