@@ -16,9 +16,9 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "node-html-parser";
 
-import { holdTheExampleFeature, proveExampleFeature } from "#tooling/example-feature";
 import { hermeticGitEnv } from "#tooling/git-env";
 import { reservePort, startBuiltServer } from "#tooling/server";
+import { holdExample, proveExampleFeature, provePushBuild } from "#tooling/template-builds";
 
 const repoRoot = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 const appRoot = mkdtempSync(join(tmpdir(), "rodeo-template-"));
@@ -256,9 +256,7 @@ function proveTheIgnoredPaths() {
 }
 
 async function proveThePushGate() {
-  runNpm(["run", "test:e2e:install"]);
-  runGitHook("pre-push");
-  assert.equal(existsSync(join(appRoot, ".output", "server", "index.mjs")), true);
+  provePushBuild(appRoot, runNpm, runGitHook);
   const home = await servedHome("production-server.log");
   assert.equal(home.status, 200);
   assert.ok(home.main, "The home page renders no main#main.");
@@ -322,7 +320,7 @@ try {
 
   if (hasDemo) {
     startPhase("after demo removal");
-    const exampleFeature = holdTheExampleFeature(appRoot, artifactRoot);
+    const exampleFeature = holdExample(appRoot, artifactRoot);
     await proveTheStarterWithoutTheDemo();
     startPhase("with an example feature");
     proveExampleFeature(appRoot, exampleFeature, runNpm);
