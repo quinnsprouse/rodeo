@@ -25,12 +25,39 @@ test("swap chips show the next example when clicked", async ({ page }) => {
   await expect(chip(page, "Codex")).toBeVisible();
 });
 
-test("the pause button holds the swap chips until play is pressed", async ({ page }) => {
+async function openWithClockStopped(page: Page) {
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
+}
 
+test("a focused chip holds its label after the pointer leaves", async ({ page }) => {
+  await openWithClockStopped(page);
+  await chip(page, "edit").click();
+  await page.getByRole("heading", { level: 1 }).hover();
+  await page.clock.runFor(6000);
+  await expect(chip(page, "commit")).toBeFocused();
+
+  await chip(page, "Copy the install command").focus();
+  await page.clock.runFor(6000);
+  await expect(chip(page, "push")).toBeVisible();
+});
+
+test("a hovered chip holds its label after focus moves away", async ({ page }) => {
+  await openWithClockStopped(page);
+  await chip(page, "edit").click();
+  await chip(page, "Copy the install command").focus();
+  await page.clock.runFor(6000);
+  await expect(chip(page, "commit")).toBeVisible();
+
+  await page.getByRole("heading", { level: 1 }).hover();
+  await page.clock.runFor(6000);
+  await expect(chip(page, "push")).toBeVisible();
+});
+
+test("the pause button holds the swap chips until play is pressed", async ({ page }) => {
+  await openWithClockStopped(page);
   await page.getByRole("button", { name: "Pause animations" }).click();
   await page.clock.runFor(6000);
   await expect(chip(page, "edit")).toBeVisible();

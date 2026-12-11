@@ -3,10 +3,7 @@ import { Button as ChipButton } from "@ui-sdk/react/button";
 import { lazy, Suspense, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { StaticChipFace, type SwapChoice } from "@/demo/landing/swap-chip-face";
-import { useMotionPaused } from "@/demo/landing/use-motion-paused";
-import { useOnScreen } from "@/demo/landing/use-on-screen";
-import { usePageVisible } from "@/demo/landing/use-page-visible";
-import { useThemeRevealing } from "@/demo/landing/use-theme-revealing";
+import { useAutoplay } from "@/demo/landing/use-autoplay";
 import {
   ClaudeSticker,
   CodexSticker,
@@ -17,7 +14,6 @@ import {
   OffBrandSticker,
   PushSticker,
 } from "@/demo/stickers/swap";
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { excludeFromMarkdown } from "@/lib/page-markdown";
 
 const AnimatedChipFace = lazy(() =>
@@ -112,18 +108,19 @@ interface ChipProps {
   animate: boolean;
   hintId: string;
   onSwap: () => void;
-  onHold: (held: boolean) => void;
+  onHoverChange: (hovered: boolean) => void;
+  onFocusChange: (focused: boolean) => void;
 }
 
-function Chip({ choices, pick, animate, hintId, onSwap, onHold }: ChipProps) {
+function Chip({ choices, pick, animate, hintId, onSwap, onHoverChange, onFocusChange }: ChipProps) {
   const choice = choices[pick % choices.length] ?? choices[0];
   return (
     <ChipButton
       onClick={onSwap}
-      onPointerEnter={() => onHold(true)}
-      onPointerLeave={() => onHold(false)}
-      onFocus={() => onHold(true)}
-      onBlur={() => onHold(false)}
+      onPointerEnter={() => onHoverChange(true)}
+      onPointerLeave={() => onHoverChange(false)}
+      onFocus={() => onFocusChange(true)}
+      onBlur={() => onFocusChange(false)}
       aria-describedby={hintId}
       className="group/chip relative isolate inline-flex h-[1.2em] items-center gap-xxs rounded-l bg-muted pr-xs pl-xxs align-middle transition duration-(--motion-duration) ease-(--motion-easing) select-none hover:bg-neutral-4 active:translate-y-(--motion-press-distance) md:h-[1.34em] md:gap-xs md:pr-m"
     >
@@ -142,17 +139,13 @@ function Chip({ choices, pick, animate, hintId, onSwap, onHold }: ChipProps) {
 
 export function SwapSentence() {
   const [swapper] = useState(createSwapper);
-  const [held, setHeld] = useState(false);
-  const reducedMotion = usePrefersReducedMotion();
-  const visible = usePageVisible();
-  const revealing = useThemeRevealing();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const hintId = useId();
   const sentence = useRef<HTMLParagraphElement>(null);
-  const onScreen = useOnScreen(sentence);
-  const paused = useMotionPaused();
-  const autoplay = !reducedMotion && !paused && visible && onScreen && !held && !revealing;
+  const { autoplay, reducedMotion } = useAutoplay(sentence);
   const state = useSyncExternalStore(
-    autoplay ? swapper.play : swapper.watch,
+    autoplay && !hovered && !focused ? swapper.play : swapper.watch,
     swapper.getSnapshot,
     swapper.getSnapshot,
   );
@@ -165,7 +158,8 @@ export function SwapSentence() {
       animate={!reducedMotion}
       hintId={hintId}
       onSwap={() => swapper.swap(slot)}
-      onHold={setHeld}
+      onHoverChange={setHovered}
+      onFocusChange={setFocused}
     />
   ));
 
