@@ -47,7 +47,9 @@ Run `npm run check` during development and `npm run check:push` for a build and 
 
 - `npm run verify -- explore --seed 1248 --steps 12` varies keyboard navigation, viewport and media preferences on each route, including dynamic routes with an `examplePath`. It also runs interactions explicitly tagged `@explore`. Replay a failure with the printed seed and step count.
 - `npm run verify -- perf --save before` saves first-load measurements and full-page screenshots with reduced motion. Repeat with `--save after`, then run `npm run verify -- compare before after`. Timings and layout shift counts are single local observations. Repeat a surprising result. The existing asset budgets still apply.
-- `run` and `explore` also accept `--save` to keep screenshots of open pages and traces for failures. Give `npm run verify -- review before after` runs in chronological order to find recurring failures, traces and rerun commands. Each name creates a fresh directory under `.scratch/verify/`. For separate worktrees, copy the run directories into the same `.scratch/verify/` before comparing. Keep these local since traces and images can contain app data.
+- `run` and `explore` also accept `--save` to keep screenshots of open pages and traces for failures. Give `npm run verify -- review before after` runs in chronological order to find recurring failures, traces and rerun commands.
+
+Each saved run gets a new directory under `.scratch/verify/`. Its build ID comes from the server and public files Playwright tested. For separate worktrees, copy the run directories into the same `.scratch/verify/` before comparing. Keep these local since traces and images can contain app data.
 
 ### Compare agent trials
 

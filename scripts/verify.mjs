@@ -26,14 +26,15 @@ function execute(args, variables = {}) {
   return child.status ?? 1;
 }
 
-function suiteDigest() {
+function digest(patterns) {
+  const files = globSync(patterns, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .toSorted();
   const hash = createHash("sha256");
-  for (const path of globSync([
-    "e2e/**/*.ts",
-    "playwright.config.ts",
-    "scripts/lib/exploration.mjs",
-  ]).toSorted()) {
-    hash.update(path).update("\0").update(readFileSync(path)).update("\0");
+  for (const path of files) {
+    const contents = readFileSync(path);
+    hash.update(path).update("\0").update(String(contents.length)).update("\0").update(contents);
   }
   return hash.digest("hex");
 }
@@ -67,7 +68,13 @@ async function check({ command, selection, save, effort, plan }) {
   if (dir) {
     args.push("--reporter=list,json", "--output", join(dir, "artifacts"));
     env.PLAYWRIGHT_JSON_OUTPUT_FILE = join(dir, "playwright.json");
-    const metadata = { suite: suiteDigest(), plan, effort, command };
+    const metadata = {
+      build: digest([".output/server/**/*", ".output/public/**/*"]),
+      suite: digest(["e2e/**/*", "playwright.config.ts", "scripts/lib/exploration.mjs"]),
+      plan,
+      effort,
+      command,
+    };
     writeFileSync(join(dir, "run.json"), JSON.stringify(metadata));
   }
   if (command === "explore") {
@@ -75,8 +82,9 @@ async function check({ command, selection, save, effort, plan }) {
   }
   const code = execute(args, env);
   if (dir && existsSync(env.PLAYWRIGHT_JSON_OUTPUT_FILE)) {
-    console.log(`Saved ${basename(dir)} in ${dir}`);
-    printMeasurements(readRun(storage, basename(dir)));
+    const run = readRun(storage, basename(dir));
+    console.log(`Saved ${run.name} for build ${run.build.slice(0, 12)} in ${dir}`);
+    printMeasurements(run);
   }
   return code;
 }

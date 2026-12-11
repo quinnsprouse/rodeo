@@ -38,6 +38,7 @@ function fixture() {
     };
     writeFileSync(join(dir, "playwright.json"), JSON.stringify(report));
     writeFileSync(join(dir, "run.json"), JSON.stringify({ suite, effort: { tokens: 42 } }));
+    return dir;
   }
 
   function verify(...args: string[]) {
@@ -87,6 +88,20 @@ it("orders open failures by recurrence and drops fixed failures from maintenance
   );
   expect(review.stdout).not.toContain("other-worktree");
   expect(review.stdout).toContain("2 checks to investigate, 1 now passing");
+});
+
+it("shows changed screenshots even when the same checks pass", () => {
+  const { save, verify } = fixture();
+  const base = save("before", { theme: "expected" });
+  const next = save("after", { theme: "expected" });
+  expect(verify("compare", "before", "after").stdout).not.toContain("Inspect changed");
+  const image = join("artifacts", "site", "final.png");
+  writeFileSync(join(next, image), "changed theme");
+  const comparison = verify("compare", "before", "after");
+  expect(comparison.status).toBe(0);
+  expect(comparison.stdout).toContain("1 passing in both runs");
+  expect(comparison.stdout).toContain(join(base, image));
+  expect(comparison.stdout).toContain(join(next, image));
 });
 
 it("preserves missing and skipped checks and refuses to score different suites together", () => {

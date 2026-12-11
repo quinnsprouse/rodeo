@@ -106,8 +106,24 @@ function changeFor(prior, next) {
   return `${prior} → ${next}`;
 }
 
+function compareScreenshots(before, after, previous, next) {
+  const original = artifacts(before, previous, "screenshot");
+  const current = artifacts(after, next, "screenshot");
+  if (
+    original.length === current.length &&
+    original.every((file, index) => readFileSync(file).equals(readFileSync(current[index])))
+  )
+    return;
+  console.log(`Inspect changed screenshots  ${next.name}`);
+  for (const file of [...original, ...current]) console.log(`  ${file}`);
+}
+
+function label(run) {
+  return run.build ? `${run.name} [${run.build.slice(0, 12)}]` : run.name;
+}
+
 export function compare(before, after) {
-  console.log(`${before.name} → ${after.name}`);
+  console.log(`${label(before)} → ${label(after)}`);
   if (before.suite !== after.suite || JSON.stringify(before.plan) !== JSON.stringify(after.plan)) {
     console.log(
       "The checks or exploration plan changed. Verify each difference with the same test before attributing it to the app.",
@@ -121,6 +137,7 @@ export function compare(before, after) {
     const change = changeFor(previous?.outcome, next?.outcome);
     if (change) console.log(`${change}  ${name}`);
     else stable += 1;
+    if (previous && next) compareScreenshots(before, after, previous, next);
   }
   console.log(`${stable} passing in both runs`);
   comparePages(before, after);
