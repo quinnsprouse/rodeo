@@ -11,6 +11,16 @@ import { expect, test } from "./fixtures";
 const capture = fileURLToPath(new URL("../scripts/capture", import.meta.url));
 const run = promisify(execFile);
 
+function showMarker() {
+  const marker = document.createElement("div");
+  marker.id = "marker";
+  marker.style.cssText =
+    "position:absolute;left:1500px;top:1200px;width:40px;height:40px;background:#0080ff";
+  document.body.replaceChildren(marker);
+  marker.scrollIntoView({ behavior: "instant" });
+  return [scrollX, scrollY];
+}
+
 test.describe("scripts/capture", () => {
   test.describe.configure({ mode: "default" });
 
@@ -27,6 +37,31 @@ test.describe("scripts/capture", () => {
   test.afterAll(async () => {
     await captureWith("--stop");
     rmSync(state, { recursive: true, force: true });
+  });
+
+  test("crops the requested element after scrolling in both directions", async ({ page }) => {
+    const { stdout } = await captureWith(
+      "/",
+      "--name",
+      "scrolled",
+      "--eval",
+      `(${showMarker.toString()})()`,
+      "--of",
+      "#marker",
+    );
+    expect(stdout).toMatch(/^eval \[[1-9]\d*,[1-9]\d*\]$/m);
+
+    const png = readFileSync(join(state, "home-desktop-light-scrolled.png"));
+    const pixel = await page.evaluate(async (base64) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${base64}`;
+      await image.decode();
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) throw new Error("Canvas is unavailable");
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(20, 20, 1, 1).data];
+    }, png.toString("base64"));
+    expect(pixel).toEqual([0, 128, 255, 255]);
   });
 
   test("screenshots a page at the viewport asked for, then reports a missing page", async () => {

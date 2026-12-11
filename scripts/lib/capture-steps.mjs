@@ -17,8 +17,10 @@ function pageArea() {
 function elementArea(node) {
   const { x, y, width, height, right, bottom } = node.getBoundingClientRect();
   const beyondViewport = x < 0 || y < 0 || right > window.innerWidth || bottom > window.innerHeight;
-  const offset = beyondViewport ? { x: window.scrollX, y: window.scrollY } : { x: 0, y: 0 };
-  return { beyondViewport, clip: { x: x + offset.x, y: y + offset.y, width, height, scale: 1 } };
+  return {
+    beyondViewport,
+    clip: { x: x + window.scrollX, y: y + window.scrollY, width, height, scale: 1 },
+  };
 }
 
 function scrollToOffset(top) {
