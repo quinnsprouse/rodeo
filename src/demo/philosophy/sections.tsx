@@ -13,6 +13,7 @@ import { UpkeepFigure } from "@/demo/philosophy/figures/upkeep-figure";
 import { InlineLink } from "@/demo/philosophy/inline-link";
 import { HeartSticker, ScissorsSticker, TokenSticker } from "@/demo/stickers/philosophy";
 import {
+  BrowserTestsSticker,
   CodebaseSticker,
   HumanReviewSticker,
   LintRulesSticker,
@@ -36,10 +37,10 @@ export const sections: {
     body: (
       <>
         <p>
-          this part comes straight from{" "}
-          <InlineLink href={links.potetoPost}>a post by poteto</InlineLink> on x. the idea is you
-          want most of your effort at the top, on the codebase itself. then static analysis. then
-          prose. human review goes last because it's the thing that scales the worst.
+          this comes from{" "}
+          <InlineLink href={links.trustPyramid}>lauren tan's trust pyramid</InlineLink>. start at
+          the top, where a single fix can prevent the same mistake across the app. each step down
+          costs a little more because you have to do the work again on the next change.
         </p>
         <PyramidFigure />
         <p>
@@ -91,6 +92,33 @@ export const sections: {
     ),
   },
   {
+    id: "verification",
+    title: "Replaying a real bug",
+    Sticker: BrowserTestsSticker,
+    body: (
+      <>
+        <p>
+          take the words that change on the home page. hover over one and it stops changing. focus
+          it with your keyboard and it stops too. both worked.
+        </p>
+        <p>
+          then we tried both at once. we clicked a word and moved the mouse away. six seconds later
+          the button had a different name, even though it still had focus.
+        </p>
+        <p>
+          we used one flag for hover and focus. moving the pointer away cleared it. now the code
+          tracks them separately and waits for both to end before it swaps words again.
+        </p>
+        <p>
+          you can replay both orders with{" "}
+          <code className="font-data text-s">npm run verify -- run "holds its label"</code>. the
+          browser moves the pointer, changes focus and runs the clock forward. an agent can make the
+          next change and check it without waiting for me to catch the same bug.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "catching",
     title: "Catching mistakes where they happen",
     Sticker: LintRulesSticker,
@@ -108,8 +136,7 @@ export const sections: {
         </p>
         <p>
           the fast checks mostly look at the file the agent just touched, so they come back quick.
-          the slow stuff, building the whole app and running browser tests, waits until you push,
-          when you're done anyway.
+          when it needs a browser, the agent can run just the test for the thing it changed.
         </p>
         <CatchFigure />
         <p>
