@@ -254,4 +254,13 @@ export function Probe({ src, name }: { src: string; name: keyof typeof icons }) 
   },
 ];
 
-export const performanceProbes: PolicyTopic = { rejected, allowed };
+// why: React Doctor skips most of its rules for a file outside src/ when the checkout sits under
+// a dot directory, such as .claude/worktrees, so these probes go in src/.
+function inAppSource<T extends Probe>(probes: T[]) {
+  return probes.map((probe) => ({ ...probe, layer: "src" }));
+}
+
+export const performanceProbes: PolicyTopic = {
+  rejected: inAppSource(rejected),
+  allowed: inAppSource(allowed),
+};
