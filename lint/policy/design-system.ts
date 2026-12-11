@@ -4,6 +4,13 @@ import type { Probe, PolicyTopic, RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
   {
+    name: "a live result rendered as a paragraph with an explicit status role",
+    rule: "jsx-a11y(prefer-tag-over-role)",
+    source: `export function Probe({ count }: { count: number }) {
+  return <p role="status">{count} items</p>;
+}`,
+  },
+  {
     name: "a submit hidden in a spread without a confirmation or a reason",
     rule: "typescript(TS2322)",
     source: `import { Button } from "@/components/ui/button";
@@ -123,6 +130,20 @@ export function Probe({ remove }: { remove: () => void }) {
 ];
 
 const allowed: Probe[] = [
+  {
+    name: "the native live result and a protected non-submit action",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe({ count, onPay }: { count: number; onPay: () => void }) {
+  return (
+    <div>
+      <output>{count} items</output>
+      <Button type="button" disabled={count === 0} data-agent-confirm="Pays for the order" onClick={onPay}>
+        Pay
+      </Button>
+    </div>
+  );
+}`,
+  },
   {
     name: "a translated confirmation and a message supplied at runtime",
     source: `import { Button } from "@/components/ui/button";
