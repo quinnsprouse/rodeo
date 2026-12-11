@@ -3,6 +3,9 @@ import { repository, site } from "@/config/site";
 import { website } from "@/lib/structured-data";
 
 export const homePage: Page = {
+  title: site.title,
+  description: site.description,
+  listed: true,
   structuredData: ({ url, description, author }) => ({
     "@context": "https://schema.org",
     "@graph": [

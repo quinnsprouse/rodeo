@@ -3,17 +3,18 @@ import { use, useTransition } from "react";
 import { SkeletonSuspense } from "skullet/react";
 
 import { Button } from "@/components/ui/button";
-import { signVisit, type SignedVisit } from "@/lib/journey";
+import { signVisit, type SignedVisit } from "@/features/visits";
 
-export const Route = createFileRoute("/journey")({
+export const Route = createFileRoute("/journey/$visitor")({
   staticData: {
     page: {
       title: "Signed visit",
       description: "A page that streams a visit the server signs with its secret.",
       listed: false,
+      examplePath: "/journey/rider",
     },
   },
-  loader: () => ({ visit: signVisit({ data: { visitor: "rider" } }) }),
+  loader: ({ params }) => ({ visit: signVisit({ data: { visitor: params.visitor } }) }),
   component: JourneyPage,
 });
 
@@ -44,13 +45,16 @@ function JourneyPage() {
       >
         <StreamedVisit visit={visit} />
       </SkeletonSuspense>
-      <Button
-        className="self-start"
-        disabled={signing}
-        onClick={() => startSigning(() => router.invalidate())}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          startSigning(() => router.invalidate());
+        }}
       >
-        Sign again
-      </Button>
+        <Button type="submit" data-agent-confirm="Signs this visit again" disabled={signing}>
+          Sign again
+        </Button>
+      </form>
     </main>
   );
 }

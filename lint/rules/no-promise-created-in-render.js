@@ -1,22 +1,40 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
-const wrappers = new Set([
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "ParenthesizedExpression",
-]);
-const createsPromise = new Set(["CallExpression", "NewExpression", "ImportExpression"]);
+import { calleeName, enclosingFunction } from "./ast.js";
+import { definitionsOf, isReactCall, maxTraceDepth, unwrap } from "./binding.js";
 
-function unwrap(node) {
-  return wrappers.has(node.type) ? unwrap(node.expression) : node;
+function isHookCall(node) {
+  return /^use[A-Z0-9]/.test(calleeName(node.callee) ?? "");
 }
 
-function importedName(specifier) {
-  if (specifier.type !== "ImportSpecifier") return null;
-  return specifier.imported.type === "Identifier"
-    ? specifier.imported.name
-    : specifier.imported.value;
+function renderInitializers(context, identifier, render) {
+  return definitionsOf(context, identifier)
+    .map(({ type, name, node }) => type === "Variable" && node.id === name && node)
+    .filter(
+      (declarator) => declarator && declarator.init && enclosingFunction(declarator) === render,
+    )
+    .map((declarator) => declarator.init);
+}
+
+function createdInRender(context, expression, render, depth = 0) {
+  if (depth > maxTraceDepth) return false;
+  const node = unwrap(expression);
+  const created = (child) => createdInRender(context, child, render, depth + 1);
+  switch (node.type) {
+    case "NewExpression":
+    case "ImportExpression":
+      return true;
+    case "CallExpression":
+      return !isHookCall(node);
+    case "ConditionalExpression":
+      return created(node.consequent) || created(node.alternate);
+    case "LogicalExpression":
+      return created(node.left) || created(node.right);
+    case "Identifier":
+      return renderInitializers(context, node, render).some(created);
+    default:
+      return false;
+  }
 }
 
 export const noPromiseCreatedInRender = defineRule({
@@ -32,34 +50,12 @@ export const noPromiseCreatedInRender = defineRule({
     schema: [],
   },
   create(context) {
-    const useNames = new Set();
-    const reactNamespaces = new Set();
-
-    function isUse(callee) {
-      if (callee.type === "Identifier") return useNames.has(callee.name);
-      return (
-        callee.type === "MemberExpression" &&
-        !callee.computed &&
-        callee.object.type === "Identifier" &&
-        reactNamespaces.has(callee.object.name) &&
-        callee.property.type === "Identifier" &&
-        callee.property.name === "use"
-      );
-    }
-
     return {
-      ImportDeclaration(node) {
-        if (node.source.value !== "react" || node.importKind === "type") return;
-        for (const specifier of node.specifiers) {
-          const name = importedName(specifier);
-          if (name === null) reactNamespaces.add(specifier.local.name);
-          else if (name === "use") useNames.add(specifier.local.name);
-        }
-      },
       CallExpression(node) {
         const [argument] = node.arguments;
-        if (!argument || argument.type === "SpreadElement" || !isUse(node.callee)) return;
-        if (createsPromise.has(unwrap(argument).type)) {
+        if (!argument || argument.type === "SpreadElement") return;
+        if (!isReactCall(context, node.callee, "use")) return;
+        if (createdInRender(context, argument, enclosingFunction(node))) {
           context.report({ node: argument, messageId: "created" });
         }
       },

@@ -75,4 +75,39 @@ export function useViewport() {
   it("allows a cached object and a primitive computed on each call", () => {
     expect(rulesHit(cached)).toEqual([]);
   });
+
+  const resolved = probe(`
+import { useSyncExternalStore } from "react";
+declare function subscribe(onChange: () => void): () => void;
+declare const stamp: string;
+const clock = { subscribe, getSnapshot: () => ({ now: Date.now() }) };
+const draft = { subscribe, getSnapshot: () => ({ text: "" }) };
+function getIds() {
+  return [stamp];
+}
+export function useClock() {
+  return useSyncExternalStore(clock.subscribe, clock.getSnapshot);
+}
+export function useStore(store: { getSnapshot(): string }, getIds: () => string) {
+  const parsed = useSyncExternalStore(subscribe, () => Date.parse(stamp));
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1));
+  return [parsed, hash, useSyncExternalStore(subscribe, store.getSnapshot), useSyncExternalStore(subscribe, getIds)];
+}`);
+  it("follows each snapshot through scope, not by name", () => {
+    expect(lint(resolved).map((hit) => hit.line)).toEqual([5]);
+  });
+
+  const aliases = probe(`
+import { useSyncExternalStore as read } from "react";
+import * as React from "react";
+declare function subscribe(onChange: () => void): () => void;
+export function useSize() {
+  return [read(subscribe, () => []), React.useSyncExternalStore(subscribe, () => ({}))];
+}
+export function testOtherLibrary(useSyncExternalStore: Function) {
+  return useSyncExternalStore(subscribe, () => []);
+}`);
+  it("recognizes React aliases and ignores unrelated names", () => {
+    expect(lint(aliases).map((hit) => hit.line)).toEqual([6, 6]);
+  });
 });

@@ -83,7 +83,7 @@ const sharedRestrictions = {
     {
       group: ["@/routes/**"],
       message:
-        "Route modules are entry points that only the router imports. Move the shared code into src/components, src/hooks, or src/lib.",
+        "Route modules are entry points that only the router imports. Move feature code to src/features/<name> or shared code to src/components, src/hooks, or src/lib.",
     },
   ],
 };

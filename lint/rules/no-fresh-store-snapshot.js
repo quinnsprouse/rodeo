@@ -1,18 +1,11 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
 import { calleeName, isFunction } from "./ast.js";
+import { definitionsOf, isReactCall, maxTraceDepth, unwrap } from "./binding.js";
 
-const wrappers = new Set([
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "ParenthesizedExpression",
-]);
-const copyingMethods = new Set([
+const freshInstanceMethods = new Set([
   "map",
   "filter",
-  "slice",
-  "concat",
   "flat",
   "flatMap",
   "toSorted",
@@ -22,11 +15,15 @@ const copyingMethods = new Set([
   "keys",
   "values",
   "entries",
-  "fromEntries",
-  "assign",
-  "from",
-  "of",
-  "parse",
+]);
+const freshStaticCalls = new Set([
+  "Object.fromEntries",
+  "Object.entries",
+  "Object.keys",
+  "Object.values",
+  "Array.from",
+  "Array.of",
+  "JSON.parse",
   "structuredClone",
 ]);
 const snapshotArguments = [
@@ -34,8 +31,29 @@ const snapshotArguments = [
   { index: 2, name: "getServerSnapshot" },
 ];
 
-function unwrap(node) {
-  return wrappers.has(node.type) ? unwrap(node.expression) : node;
+function qualifiedName(callee) {
+  if (callee.type === "Identifier") return callee.name;
+  if (
+    callee.type === "MemberExpression" &&
+    !callee.computed &&
+    callee.object.type === "Identifier" &&
+    callee.property.type === "Identifier"
+  ) {
+    return `${callee.object.name}.${callee.property.name}`;
+  }
+  return null;
+}
+
+function isFreshCall(node) {
+  const name = qualifiedName(node.callee);
+  if (name === "Object.assign") {
+    const [target] = node.arguments;
+    return target !== undefined && freshKind(target) !== null;
+  }
+  if (freshStaticCalls.has(name)) return true;
+  return (
+    node.callee.type === "MemberExpression" && freshInstanceMethods.has(calleeName(node.callee))
+  );
 }
 
 function freshKind(expression) {
@@ -43,9 +61,7 @@ function freshKind(expression) {
   if (node.type === "ObjectExpression") return "object";
   if (node.type === "ArrayExpression") return "array";
   if (node.type === "NewExpression") return "object";
-  if (node.type === "CallExpression" && copyingMethods.has(calleeName(node.callee))) {
-    return "value";
-  }
+  if (node.type === "CallExpression" && isFreshCall(node)) return "value";
   if (node.type === "ConditionalExpression") {
     return freshKind(node.consequent) ?? freshKind(node.alternate);
   }
@@ -76,12 +92,64 @@ function propertyName(node) {
   return node.key.type === "Literal" ? String(node.key.value) : null;
 }
 
-function referencedName(node) {
-  if (node.type === "Identifier") return node.name;
-  if (node.type === "MemberExpression" && !node.computed && node.property.type === "Identifier") {
-    return node.property.name;
+function propertyValues(object, name) {
+  return object.properties
+    .filter((property) => property.type === "Property" && propertyName(property) === name)
+    .map((property) => property.value);
+}
+
+function isUseStateCall(context, node) {
+  return node?.type === "CallExpression" && isReactCall(context, node.callee, "useState");
+}
+
+function createTracer(context) {
+  function stateValues(initial, depth) {
+    const factories = functionsFrom(initial, depth);
+    return factories.length > 0 ? factories.flatMap(results) : [initial];
   }
-  return null;
+
+  function boundValues(identifier, depth) {
+    return definitionsOf(context, identifier).flatMap(({ type, name, node }) => {
+      if (type === "FunctionName") return [node];
+      if (type !== "Variable" || !node.init) return [];
+      if (node.id === name) return [node.init];
+      const [initial] = isUseStateCall(context, node.init) ? node.init.arguments : [];
+      const holdsState = node.id.type === "ArrayPattern" && node.id.elements[0] === name;
+      return holdsState && initial ? stateValues(initial, depth) : [];
+    });
+  }
+
+  function objectsFrom(expression, depth) {
+    if (depth > maxTraceDepth) return [];
+    const node = unwrap(expression);
+    if (node.type === "ObjectExpression") return [node];
+    if (node.type === "Identifier") {
+      return boundValues(node, depth).flatMap((value) => objectsFrom(value, depth + 1));
+    }
+    if (node.type === "CallExpression") {
+      return functionsFrom(node.callee, depth + 1)
+        .flatMap(results)
+        .flatMap((value) => objectsFrom(value, depth + 1));
+    }
+    return [];
+  }
+
+  function functionsFrom(expression, depth = 0) {
+    if (depth > maxTraceDepth) return [];
+    const node = unwrap(expression);
+    if (isFunction(node)) return [node];
+    if (node.type === "Identifier") {
+      return boundValues(node, depth).flatMap((value) => functionsFrom(value, depth + 1));
+    }
+    if (node.type === "MemberExpression" && !node.computed && node.property.type === "Identifier") {
+      return objectsFrom(node.object, depth + 1)
+        .flatMap((object) => propertyValues(object, node.property.name))
+        .flatMap((value) => functionsFrom(value, depth + 1));
+    }
+    return [];
+  }
+
+  return functionsFrom;
 }
 
 export const noFreshStoreSnapshot = defineRule({
@@ -98,51 +166,20 @@ export const noFreshStoreSnapshot = defineRule({
     schema: [],
   },
   create(context) {
-    const functionsByName = new Map();
-    const snapshots = [];
-
-    function remember(name, fn) {
-      if (name !== null && fn && isFunction(fn)) {
-        functionsByName.set(name, [...(functionsByName.get(name) ?? []), fn]);
-      }
-    }
-
-    function snapshotFunctions(node) {
-      const argument = unwrap(node);
-      if (isFunction(argument)) return [argument];
-      return functionsByName.get(referencedName(argument)) ?? [];
-    }
+    const snapshotFunctions = createTracer(context);
+    const reported = new Set();
 
     return {
-      FunctionDeclaration(node) {
-        remember(node.id?.name ?? null, node);
-      },
-      VariableDeclarator(node) {
-        if (node.id.type === "Identifier" && node.init) remember(node.id.name, unwrap(node.init));
-      },
-      Property(node) {
-        if (node.parent.type === "ObjectExpression") remember(propertyName(node), node.value);
-      },
       CallExpression(node) {
-        if (calleeName(node.callee) !== "useSyncExternalStore") return;
+        if (!isReactCall(context, node.callee, "useSyncExternalStore")) return;
         for (const { index, name } of snapshotArguments) {
           const argument = node.arguments[index];
-          if (argument && argument.type !== "SpreadElement") snapshots.push({ argument, name });
-        }
-      },
-      "Program:exit"() {
-        const reported = new Set();
-        for (const { argument, name } of snapshots) {
-          const fresh = snapshotFunctions(argument)
-            .flatMap(results)
-            .filter((result) => !reported.has(result) && freshKind(result) !== null);
-          for (const result of fresh) {
+          if (!argument || argument.type === "SpreadElement") continue;
+          for (const result of snapshotFunctions(argument).flatMap(results)) {
+            const kind = freshKind(result);
+            if (kind === null || reported.has(result)) continue;
             reported.add(result);
-            context.report({
-              node: result,
-              messageId: "fresh",
-              data: { argument: name, kind: freshKind(result) },
-            });
+            context.report({ node: result, messageId: "fresh", data: { argument: name, kind } });
           }
         }
       },

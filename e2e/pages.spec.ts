@@ -42,7 +42,9 @@ const pagesWithALargerBudget: {
 
 function budgetFor(path: string, kind: string, sharedBytes: number) {
   const larger = pagesWithALargerBudget.find((page) => page.path === path && page.kind === kind);
-  return larger?.bytes ?? sharedBytes;
+  if (!larger) return sharedBytes;
+  expect(larger.why.trim(), `Explain why ${path} needs a larger ${kind} budget`).not.toBe("");
+  return larger.bytes;
 }
 
 function kilobytes(bytes: number) {

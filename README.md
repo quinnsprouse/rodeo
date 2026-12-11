@@ -31,7 +31,7 @@ The starter carries Rodeo's identity in these places. Replace each one:
 - `README.md`.
 - The theme and the typefaces. [UI and motion](docs/agents/UI_MOTION.md) lists the steps for each.
 
-Each page declares its metadata beside its route, in `staticData.page`, and the sitemap and `llms.txt` list it from there.
+Each page declares its title, description, and `listed` flag in `staticData.page`. The sitemap and `llms.txt` include listed pages. Dynamic pages supply an `examplePath` for browser tests and stay unlisted.
 
 Set `VITE_APP_URL` in production. The canonical links, social metadata, structured data, `sitemap.xml`, `robots.txt`, and `llms.txt` use it. Leaving the URL unset omits the origin-dependent tags, and the generated files fall back to the request's origin.
 
@@ -77,7 +77,8 @@ Start the agent in the project folder. Each tool loads hooks from the folder its
 ## Layout
 
 - `src/routes/`: TanStack routes
-- `src/components/`: application and UI components
+- `src/features/<name>/` for feature code. Routes and other features import its public exports from `@/features/<name>`.
+- `src/components/` for shared components and `src/components/ui/` for primitives
 - `src/config/`, `src/hooks/`, `src/lib/`, `src/styles/`: site config, hooks, shared logic, and theme
 - `lint/`, `e2e/`: lint rules and verification tests
 - `docs/agents/`: implementation guides

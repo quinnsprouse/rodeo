@@ -83,7 +83,11 @@ export const checkableExtensions = new Set([
 
 export const gitHooksDirectory = ".vite-hooks";
 
-const lintProbeAppFiles = ["src/components/icon.tsx", "src/types/**"];
+const lintProbeAppFiles = [
+  "src/components/icon.tsx",
+  "src/components/ui/button.tsx",
+  "src/types/**",
+];
 
 const toolingPaths = [
   ".agents/hooks/**",

@@ -33,14 +33,50 @@ const buttonVariants = cva(
   },
 );
 
+type Variant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>;
+type SafeVariant = Exclude<Variant, "destructive">;
+
+type LeftToAPerson = { "data-agent-confirm": string; agentMayPress?: never };
+type MaybeLeftToAPerson = { "data-agent-confirm"?: string; agentMayPress?: never };
+type SafeForAnAgent = { agentMayPress: string; "data-agent-confirm"?: never };
+
+type Press =
+  | ({ type?: "button" | "reset"; variant?: SafeVariant } & MaybeLeftToAPerson)
+  | ({ type: "submit"; variant?: SafeVariant } & (LeftToAPerson | SafeForAnAgent))
+  | ({ type?: "button" | "submit" | "reset"; variant: "destructive" } & LeftToAPerson);
+
+type ButtonProps = Omit<ComponentProps<typeof ButtonPrimitive>, "type"> &
+  Omit<VariantProps<typeof buttonVariants>, "variant"> &
+  Press;
+
+function confirmationFor(
+  type: ButtonProps["type"],
+  variant: Variant,
+  message: string | undefined,
+  agentMayPress: string | undefined,
+) {
+  if (typeof message === "string" && message.trim()) return message;
+  const safeSubmit = typeof agentMayPress === "string" && agentMayPress.trim() !== "";
+  if (variant === "destructive" || (type === "submit" && !safeSubmit) || message !== undefined) {
+    return "This action requires a person.";
+  }
+  return undefined;
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
+  "data-agent-confirm": message,
+  agentMayPress,
   ...props
-}: ComponentProps<typeof ButtonPrimitive> & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
   return (
-    <ButtonPrimitive className={cn(buttonVariants({ variant, size, className }))} {...props} />
+    <ButtonPrimitive
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+      data-agent-confirm={confirmationFor(props.type, variant, message, agentMayPress)}
+    />
   );
 }
 

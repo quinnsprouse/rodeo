@@ -10,6 +10,7 @@ Agent-ready starter: Vite+, TanStack Start, React 19, shadcn/ui on UI SDK, Tailw
 ## Rules
 
 - **Lint, the hooks, and the tests enforce the rules, and each error names its fix.** Fix the cause it names.
+- **Keep feature code in `src/features/<name>/`.** Routes and other features use its public exports from `index.ts`. Shared code stays independent of features.
 - **UI work follows `GUI.md`.**
 - **Show UI work.** After a change a user can see, run `scripts/capture` and show the result. If you could not capture it, say so.
 - **Plans, notes, and generated output go in `.scratch/`.**

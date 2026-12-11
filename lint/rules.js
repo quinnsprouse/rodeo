@@ -1,5 +1,6 @@
 import { definePlugin } from "vite-plus/lint/plugins";
 
+import { featureBoundaries } from "./rules/feature-boundaries.js";
 import { noBroadHasVariants } from "./rules/no-broad-has-variants.js";
 import { noComments } from "./rules/no-comments.js";
 import { noDisableDirectives } from "./rules/no-disable-directives.js";
@@ -16,6 +17,7 @@ import { noRaisedTestTimeout } from "./rules/no-raised-test-timeout.js";
 import { noStateFromProps } from "./rules/no-state-from-props.js";
 import { noWholeIconPackImport } from "./rules/no-whole-icon-pack-import.js";
 import { noWindowNavigation } from "./rules/no-window-navigation.js";
+import { pageContract } from "./rules/page-contract.js";
 import { routerStateRequiresSelect } from "./rules/router-state-requires-select.js";
 import { serverFnRequiresValidator } from "./rules/server-fn-requires-validator.js";
 import { submitRequiresAgentConfirm } from "./rules/submit-requires-agent-confirm.js";
@@ -145,6 +147,8 @@ export const pluginName = "rodeo";
 export const defaultCommentOptions = { cause: "required", minWords: 6, maxWords: 30 };
 
 export const rules = {
+  "page-contract": pageContract,
+  "feature-boundaries": featureBoundaries,
   "no-disable-directives": noDisableDirectives,
   "no-comments": noComments({ defaultOptions: defaultCommentOptions, knownCauses: KNOWN_CAUSES }),
   "no-import-meta-env": noImportMetaEnv,

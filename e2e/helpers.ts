@@ -8,38 +8,47 @@ export interface PageRoute {
   listed: boolean;
 }
 
+interface BrowserRoute {
+  options: {
+    component?: unknown;
+    staticData?: { page?: { listed: boolean; examplePath?: string } };
+  };
+}
+
+interface BrowserRouter {
+  routesByPath: Record<string, BrowserRoute>;
+  getMatchedRoutes: (path: string) => [unknown, unknown, BrowserRoute | undefined];
+}
+
 function routesInBrowser() {
-  const router: unknown = Reflect.get(window, "__TSR_ROUTER__");
-  const routesByPath: unknown =
-    typeof router === "object" && router !== null ? Reflect.get(router, "routesByPath") : {};
-  const routes = typeof routesByPath === "object" && routesByPath !== null ? routesByPath : {};
-  const fieldPaths = [
-    ["options", "component"],
-    ["options", "staticData", "page", "listed"],
-  ];
-  return Object.entries(routes).map(([path, route]: [string, unknown]) => {
-    const [component, listed] = fieldPaths.map((keys) =>
-      keys.reduce<unknown>(
-        (value, key) =>
-          typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined,
-        route,
-      ),
-    );
-    return {
-      path,
-      isPage: component !== undefined && !path.includes("$"),
-      listed: listed !== false,
-    };
-  });
+  const browser: Window & { __TSR_ROUTER__?: BrowserRouter } = window;
+  const router = Reflect.get(browser, "__TSR_ROUTER__");
+  if (!router) throw new Error("The router has not registered its routes.");
+  const pages: PageRoute[] = [];
+  for (const [pattern, route] of Object.entries(router.routesByPath)) {
+    const { component, staticData } = route.options;
+    if (component === undefined) continue;
+    const page = staticData?.page;
+    if (!page || typeof page.listed !== "boolean") {
+      throw new Error(`Declare staticData.page with title, description and listed for ${pattern}.`);
+    }
+    const path = pattern.includes("$") ? page.examplePath : pattern;
+    if (!path || router.getMatchedRoutes(path)[2] !== route) {
+      throw new Error(
+        `Set staticData.page.examplePath to a URL that matches ${pattern}. Received ${path}.`,
+      );
+    }
+    pages.push({ path, listed: page.listed });
+  }
+  return pages;
 }
 
 export async function pageRoutes(context: BrowserContext): Promise<PageRoute[]> {
   const page = await context.newPage();
   await page.goto("/");
   await page.waitForFunction(() => Reflect.has(window, "__TSR_ROUTER__"));
-  const routes = await page.evaluate(routesInBrowser);
+  const pages = await page.evaluate(routesInBrowser);
   await page.close();
-  const pages = routes.filter(({ isPage }) => isPage).map(({ path, listed }) => ({ path, listed }));
   expect(
     pages.map(({ path }) => path),
     "The router knows the home page",
