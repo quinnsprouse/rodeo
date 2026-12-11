@@ -20,6 +20,7 @@ import { noWindowNavigation } from "./rules/no-window-navigation.js";
 import { pageContract } from "./rules/page-contract.js";
 import { routerStateRequiresSelect } from "./rules/router-state-requires-select.js";
 import { serverFnRequiresValidator } from "./rules/server-fn-requires-validator.js";
+import { storeRequiresServerSnapshot } from "./rules/store-requires-server-snapshot.js";
 import { submitRequiresAgentConfirm } from "./rules/submit-requires-agent-confirm.js";
 
 const BROWSER_AND_OS_CAUSES = [
@@ -161,6 +162,7 @@ export const rules = {
   "no-manual-memoization": noManualMemoization,
   "no-heavy-motion-imports": noHeavyMotionImports,
   "no-raised-test-timeout": noRaisedTestTimeout,
+  "store-requires-server-snapshot": storeRequiresServerSnapshot,
   "submit-requires-agent-confirm": submitRequiresAgentConfirm,
   "no-broad-has-variants": noBroadHasVariants,
   "no-fresh-store-snapshot": noFreshStoreSnapshot,

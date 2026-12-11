@@ -51,3 +51,19 @@ test("every image reserves its space with a width and a height", async ({ contex
     expect(unsized, "Give each image a width and height so the page does not shift").toEqual([]);
   });
 });
+
+test("pages loading third-party scripts set a nonce policy", async ({ context }) => {
+  await checkEveryPage(context, async (page, route, response) => {
+    const external = await page.evaluate(() =>
+      Array.from(document.scripts, (script) => script.src).filter(
+        (src) => src !== "" && new URL(src).origin !== location.origin,
+      ),
+    );
+    const policy = response.headers()["content-security-policy"] ?? "";
+    const protectedScripts = /(?:^|;)\s*script-src\s+[^;]*'nonce-[^']+'/.test(policy);
+    expect(
+      protectedScripts ? [] : external,
+      `Serve scripts locally on ${route.path} or configure script-src with a per-response nonce shared by the hydration and inline measurement scripts.`,
+    ).toEqual([]);
+  });
+});

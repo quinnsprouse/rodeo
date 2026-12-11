@@ -1,9 +1,9 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, Response } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 import { pageRoutes, type PageRoute } from "./helpers";
 
-type PageCheck = (page: Page, route: PageRoute) => Promise<void>;
+type PageCheck = (page: Page, route: PageRoute, response: Response) => Promise<void>;
 
 async function checkPage(
   context: BrowserContext,
@@ -13,9 +13,10 @@ async function checkPage(
 ) {
   const page = await context.newPage();
   const response = await page.goto(`${route.path}${search}`);
-  expect(response?.status()).toBe(200);
+  if (!response) throw new Error(`No response for ${route.path}`);
+  expect(response.status()).toBe(200);
   await expect(page.getByRole("main")).toBeVisible();
-  await check(page, route);
+  await check(page, route, response);
   await page.close();
 }
 

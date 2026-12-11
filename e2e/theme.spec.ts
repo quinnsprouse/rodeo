@@ -123,3 +123,18 @@ test.describe("without JavaScript", () => {
       .toBeGreaterThan(brightness(dark));
   });
 });
+
+test("the theme toggle works when storage access is denied", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage denied", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/");
+  const before = await chromePaintedBackground(page);
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  const chosen = await backgroundChangesFrom(page, before);
+  expect(brightness(chosen)).toBeLessThan(brightness(before));
+});

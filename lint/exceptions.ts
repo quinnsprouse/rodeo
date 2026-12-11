@@ -42,7 +42,7 @@ export const exceptions: LintException[] = [
   {
     files: ["e2e/**"],
     rules: ["landmines/no-test-doubles"],
-    why: "A browser test reaches an error the browser controls, such as a denied clipboard, only by stubbing that API with page.addInitScript, as docs/agents/TESTING.md teaches.",
+    why: "A browser test reaches an error the browser controls, such as a denied clipboard, only by stubbing that API with page.addInitScript.",
   },
   {
     files: ["e2e/**"],

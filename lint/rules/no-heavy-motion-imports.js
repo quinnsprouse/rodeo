@@ -32,8 +32,9 @@ export const noHeavyMotionImports = defineRule({
         "Import the parts of Motion that load little: m components under MotionProvider, and the mini animate.",
     },
     messages: {
+      root: "Import {{source}} in the layout or page that uses it. A static import in the root route loads the animation library on every page.",
       component:
-        "motion components from {{source}} add about 36 KB gzipped to a first load. Wrap the pages that animate in MotionProvider from @/components/motion-provider, then import * as m from motion/react-m and write <m.div> with the same props. That is about 14 KB, the rest loads after the page hydrates, and the provider honors reduced motion. See docs/agents/UI_MOTION.md",
+        "motion components from {{source}} add about 36 KB gzipped to a first load. Wrap the pages that animate in MotionProvider from @/components/motion-provider, then import * as m from motion/react-m and write <m.div> with the same props. That is about 14 KB, the rest loads after the page hydrates, and the provider honors reduced motion.",
       provider:
         'Wrap the pages that animate in MotionProvider from @/components/motion-provider instead of LazyMotion. It loads Motion\'s features after the page hydrates, sets reducedMotion="user" so transform and layout animations stop for people who ask for less motion, and in development throws on a motion component that would load the full library. Pass features="layout", "drag", or "max" when a page uses them.',
       animate:
@@ -44,7 +45,15 @@ export const noHeavyMotionImports = defineRule({
     schema: [],
   },
   create(context) {
+    const root = /[/\\]src[/\\]routes[/\\]__root\.[jt]sx?$/.test(context.filename);
+    const reported = new Set();
     function check(node, source, name) {
+      if (root && (source === "glimm/react" || source === "@/components/motion-provider")) {
+        if (reported.has(source)) return;
+        reported.add(source);
+        context.report({ node, messageId: "root", data: { source } });
+        return;
+      }
       const messageId = messageFor(source, name);
       if (messageId) context.report({ node, messageId, data: { source, name } });
     }
@@ -59,7 +68,8 @@ export const noHeavyMotionImports = defineRule({
       ExportNamedDeclaration(node) {
         if (!node.source || node.exportKind === "type") return;
         for (const specifier of node.specifiers) {
-          check(specifier, node.source.value, exportedName(specifier.local));
+          if (specifier.exportKind !== "type")
+            check(specifier, node.source.value, exportedName(specifier.local));
         }
       },
       ExportAllDeclaration(node) {

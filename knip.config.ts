@@ -14,9 +14,7 @@ const lintPluginPackages = lintConfig.jsPlugins
 // tests run scripts that package.json does not name, so Knip finds none of them.
 const loadedByPath = ["lint/rules.js", "doctor.config.ts", "scripts/*.mjs"];
 
-// why: docs/agents/UI_MOTION.md teaches these modules, and the starter ships them before a page
-// uses them.
-const taughtModules = [
+const starterMotionModules = [
   "src/hooks/use-play-on-view.ts",
   "src/hooks/use-web-animation.ts",
   "src/components/motion-provider.tsx",
@@ -28,13 +26,11 @@ const starterHome = existsSync(new URL("src/demo", import.meta.url))
   : [];
 
 export default {
-  entry: [...loadedByPath, ...taughtModules, ...starterHome],
+  entry: [...loadedByPath, ...starterMotionModules, ...starterHome],
   ignore: [`${exampleFeatureDirectory}/**`],
   ignoreDependencies: [
     // why: The commit-msg shell hook runs this executable, outside Knip's JavaScript analysis.
     "@commitlint/cli",
-    // why: The starter ships these for apps to use, as docs/agents/UI_MOTION.md describes, so
-    // they stay installed before an app imports them.
     "torph",
     "skullet",
     "glimm",

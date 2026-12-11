@@ -45,7 +45,7 @@ export const noPromiseCreatedInRender = defineRule({
     },
     messages: {
       created:
-        "use() receives a promise that this render creates, so every render starts the work again and the component suspends forever. Create the promise once, outside render: return it from the route loader without awaiting it, pass it down as a prop, and call use(promise) on the prop, inside SkeletonSuspense from skullet/react. See docs/agents/UI_MOTION.md",
+        "use() receives a promise that this render creates, so every render starts the work again and the component suspends forever. Create the promise once, outside render: return it from the route loader without awaiting it, pass it down as a prop, and call use(promise) on the prop, inside SkeletonSuspense from skullet/react.",
     },
     schema: [],
   },

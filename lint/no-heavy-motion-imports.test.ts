@@ -93,3 +93,18 @@ export function slide(element: HTMLElement) {
     expect(rulesHit(light)).toEqual([]);
   });
 });
+
+const providers = `import { MotionProvider } from "@/components/motion-provider";
+import { GlimmProvider as Sweep, useGlimm } from "glimm/react";
+import type { GlimmScope } from "glimm/react";
+export function Layout() { return <MotionProvider><Sweep /></MotionProvider>; }`;
+const root = probe(providers, "src/routes/__root.tsx");
+const layout = probe(providers, "src/routes/_checkout.tsx");
+it("keeps motion providers local to the pages that load them", () => {
+  expect(
+    lint(root)
+      .filter((hit) => hit.rule === "no-heavy-motion-imports")
+      .map((hit) => hit.line),
+  ).toEqual([1, 2]);
+  expect(rulesHit(layout)).not.toContain("no-heavy-motion-imports");
+});

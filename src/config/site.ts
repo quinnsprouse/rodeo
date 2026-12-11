@@ -47,8 +47,7 @@ export const site: Site = {
       {
         title: "AGENTS.md",
         url: `${mainBranchFiles}/AGENTS.md`,
-        description:
-          "the rules agents follow in this codebase, with links to the guides in docs/agents",
+        description: "how agents report changes and ask for help",
       },
     ],
   },

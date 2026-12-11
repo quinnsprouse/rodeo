@@ -36,7 +36,7 @@ export const declinedDesignSystemRules = {
   "design-system/complete-composition":
     "It reports nothing until each component's required parts are listed, and no kit component requires a particular child yet. Turn it on with the first one that does.",
   "design-system/index-in-sync":
-    "The kit is a handful of files and docs/agents/UI_MOTION.md already sends agents to the folder. An index is worth keeping in sync once the kit is large enough to scan badly.",
+    "The kit is a handful of files. An index is worth keeping in sync once the kit is large enough to scan badly.",
   "design-system/known-tokens":
     "shadcn/no-raw-colors and shadcn/no-unknown-classes already reject a class the theme does not define.",
   "design-system/layout-only-classname":

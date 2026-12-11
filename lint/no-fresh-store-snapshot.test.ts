@@ -38,8 +38,8 @@ function createStore() {
 export function useItems() {
   const [store] = useState(createStore);
   const ids = useSyncExternalStore(subscribe, getIds, getIds);
-  const totals = useSyncExternalStore(subscribe, getTotals);
-  return { ids, totals, live: useSyncExternalStore(store.subscribe, store.getSnapshot) };
+  const totals = useSyncExternalStore(subscribe, getTotals, () => 0);
+  return { ids, totals, live: useSyncExternalStore(store.subscribe, store.getSnapshot, () => 0) };
 }`);
   it("follows a snapshot to its function, a store method included", () => {
     expect(lint(named).map((hit) => hit.line)).toEqual([6, 7, 9, 11]);
@@ -69,7 +69,7 @@ export function useViewport() {
   const [viewport] = useState(createViewport);
   const size = useSyncExternalStore(viewport.subscribe, viewport.getSnapshot, () => onServer);
   const wide = useSyncExternalStore(viewport.subscribe, () => window.innerWidth > 800, () => false);
-  const label = useSyncExternalStore(viewport.subscribe, () => \`\${window.innerWidth}\`);
+  const label = useSyncExternalStore(viewport.subscribe, () => \`\${window.innerWidth}\`, () => "");
   return { size, wide, label };
 }`);
   it("allows a cached object and a primitive computed on each call", () => {
@@ -86,12 +86,12 @@ function getIds() {
   return [stamp];
 }
 export function useClock() {
-  return useSyncExternalStore(clock.subscribe, clock.getSnapshot);
+  return useSyncExternalStore(clock.subscribe, clock.getSnapshot, () => 0);
 }
 export function useStore(store: { getSnapshot(): string }, getIds: () => string) {
-  const parsed = useSyncExternalStore(subscribe, () => Date.parse(stamp));
-  const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1));
-  return [parsed, hash, useSyncExternalStore(subscribe, store.getSnapshot), useSyncExternalStore(subscribe, getIds)];
+  const parsed = useSyncExternalStore(subscribe, () => Date.parse(stamp), () => 0);
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
+  return [parsed, hash, useSyncExternalStore(subscribe, store.getSnapshot, () => ""), useSyncExternalStore(subscribe, getIds, () => "")];
 }`);
   it("follows each snapshot through scope, not by name", () => {
     expect(lint(resolved).map((hit) => hit.line)).toEqual([5]);
@@ -102,7 +102,7 @@ import { useSyncExternalStore as read } from "react";
 import * as React from "react";
 declare function subscribe(onChange: () => void): () => void;
 export function useSize() {
-  return [read(subscribe, () => []), React.useSyncExternalStore(subscribe, () => ({}))];
+  return [read(subscribe, () => [], () => 0), React.useSyncExternalStore(subscribe, () => ({}), () => 0)];
 }
 export function testOtherLibrary(useSyncExternalStore: Function) {
   return useSyncExternalStore(subscribe, () => []);

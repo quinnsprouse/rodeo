@@ -52,7 +52,7 @@ describe("vite.config.ts", () => {
   it("loads Vite plugins inside lazyPlugins, not with a static import", () => {
     expect(
       packagesLoadedWith(join(repoRoot, "vite.config.ts")),
-      "Load each module listed here with import() inside the lazyPlugins callback. vp lint and vp fmt load vite.config.ts and every local module it imports on every run, including after each agent edit, and a static plugin import adds over a second to each. See docs/agents/VITE_PLUS.md",
+      "Load each module listed here with import() inside the lazyPlugins callback. vp lint and vp fmt load vite.config.ts and every local module it imports on every run, including after each agent edit, and a static plugin import adds over a second to each.",
     ).toEqual([]);
   });
 });

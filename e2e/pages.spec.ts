@@ -246,3 +246,35 @@ test("a browser that offers WebMCP downloads only the agent bridge on top of a f
     ).toBeLessThanOrEqual(agentBridgeBudget);
   });
 });
+
+test("the main content and its visible headings render before hydration", async ({
+  browser,
+  context,
+  baseURL,
+}) => {
+  const server = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    await checkEveryRoute(context, async ({ path }) => {
+      const page = await server.newPage();
+      await page.goto(new URL(path, baseURL).href);
+      const main = page.getByRole("main");
+      await expect(main).toBeVisible();
+      const transparent = await main.evaluate((element) =>
+        [element, ...element.querySelectorAll("h1, h2, h3, h4, h5, h6")]
+          .filter(
+            (node) =>
+              node.checkVisibility({ visibilityProperty: true }) &&
+              !node.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+          )
+          .map((node) => (node.tagName === "MAIN" ? "main" : node.textContent?.slice(0, 80))),
+      );
+      expect(
+        transparent,
+        "Render the settled state on the server. Start reveal animations after hydration.",
+      ).toEqual([]);
+      await page.close();
+    });
+  } finally {
+    await server.close();
+  }
+});

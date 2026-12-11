@@ -52,9 +52,9 @@ export const noOffThemeClasses = defineRule({
         "Reject classes that bypass the theme: CSS borders, transition-all, a removed focus outline, and logical sizes whose names the spacing scale shadows.",
     },
     messages: {
-      border: `"{{token}}" draws a CSS border. The theme draws every edge as a box shadow: use ring or inset-ring for an outline, and ${dividers} for a divider. See docs/agents/UI_MOTION.md`,
+      border: `"{{token}}" draws a CSS border. The theme draws every edge as a box shadow: use ring or inset-ring for an outline, and ${dividers} for a divider.`,
       transitionAll:
-        '"{{token}}" animates every property, layout included. Name what moves with transition-colors, transition-opacity, or transition-transform, and time it with duration-(--motion-duration) ease-(--motion-easing). See docs/agents/UI_MOTION.md',
+        '"{{token}}" animates every property, layout included. Name what moves with transition-colors, transition-opacity, or transition-transform, and time it with duration-(--motion-duration) ease-(--motion-easing).',
       outline: `"{{token}}" removes the theme's :focus-visible outline. Delete it, or replace the outline in the same class list with a focus-visible: style such as focus-visible:${themeClasses.focusRing}.`,
       logicalSize:
         "\"{{token}}\" resolves to the spacing scale, because the theme's spacing names shadow Tailwind's container names. Write {{width}} for the container width, or {{spacing}} for the spacing value.",

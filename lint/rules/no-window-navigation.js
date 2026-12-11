@@ -21,7 +21,7 @@ export const noWindowNavigation = defineRule({
     },
     messages: {
       navigate:
-        "Use the router instead of window.location: useNavigate() or <Link> from @tanstack/react-router keeps loaders, search params, and preloading working. See docs/agents/TANSTACK_START.md",
+        "Use the router instead of window.location: useNavigate() or <Link> from @tanstack/react-router keeps loaders, search params, and preloading working.",
     },
     schema: [],
   },
