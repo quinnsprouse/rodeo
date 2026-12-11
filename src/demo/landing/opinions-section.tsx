@@ -33,7 +33,7 @@ const opinions: { title: string; reason: string; Sticker: ComponentType<StickerP
   {
     title: "Docs stay short",
     reason:
-      "An agent loads docs into the same context window it needs for the task, so every extra paragraph crowds out the work. Docs also go stale, and an agent believes them anyway. Rodeo has seven short guides, and an agent opens one only when the task needs it.",
+      "AGENTS.md tells the agent how to show its work and ask for help. The checks handle the details. If the agent picks a font size the theme doesn't have, the lint error names the size to use.",
     Sticker: ShortDocsSticker,
   },
   {

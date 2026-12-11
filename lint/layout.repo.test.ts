@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, matchesGlob, normalize } from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
@@ -61,12 +61,27 @@ const missingDocs = files
   .flatMap((file) => docsNamedIn(file).map((doc) => ({ file, doc })))
   .filter(({ doc }) => !tracked.has(doc));
 const misplacedDocs = files.filter((file) => isMarkdown(file) && !isAllowedDoc(file));
+const duplicateInstructions = files.filter(
+  (file) =>
+    file === "CLAUDE.md" &&
+    existsSync(join(repoRoot, file)) &&
+    realpathSync(join(repoRoot, file)) !== realpathSync(join(repoRoot, "AGENTS.md")) &&
+    readFileSync(join(repoRoot, file), "utf8").trim() !== "@AGENTS.md",
+);
 const appUnitTests = files.filter((file) => isAppUnitTest(file));
 const scratchNote = `${scratchDirectory}/plan.md`;
 
 describe("Repository layout", () => {
   it("keeps Markdown where the doc policy allows it", () => {
     expect(misplacedDocs, `Move or delete each file listed here. ${docReason}`).toEqual([]);
+  });
+
+  it("keeps Claude instructions in sync with the root", () => {
+    expect(tracked.has("AGENTS.md")).toBe(true);
+    expect(
+      duplicateInstructions,
+      "Link CLAUDE.md to AGENTS.md or replace its contents with @AGENTS.md.",
+    ).toEqual([]);
   });
 
   it("names only guides that exist, in every lint message, script, and doc", () => {

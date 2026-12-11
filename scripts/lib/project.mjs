@@ -106,24 +106,25 @@ export function isToolingPath(path) {
 }
 
 const docLocations = [
-  ".agents/",
-  ".claude/",
-  ".codex/",
-  ".github/",
+  ".github/ISSUE_TEMPLATE/",
+  ".github/PULL_REQUEST_TEMPLATE/",
   `${scratchDirectory}/`,
-  "docs/agents/",
-  "gui/",
 ];
+const rootDocs = new Set([
+  "AGENTS.md",
+  "CLAUDE.md",
+  "README.md",
+  ".github/PULL_REQUEST_TEMPLATE.md",
+  ".github/pull_request_template.md",
+]);
 
-const rootDocs = new Set(["AGENTS.md", "CLAUDE.md", "GUI.md", "README.md"]);
-
-export const docReason = `Project docs live in docs/agents/, theme guidance in GUI.md and gui/. Docs cover only what code, types, and lint errors can't say. Put plans, PRDs, decision records, and notes in ${scratchDirectory}/, which Git ignores. To keep a decision, encode it in code, a type, or a lint rule.`;
+export const docReason = `Put plans and notes in ${scratchDirectory}/. Add durable rules as types, lint diagnostics or tests. Keep agent instructions in AGENTS.md and link CLAUDE.md to it with @AGENTS.md.`;
 
 export const appUnitTestReason =
   "App code has no unit tests. Test the behavior end to end in e2e/ with Playwright, through the page or through the server's HTTP endpoints.";
 
 export function isMarkdown(path) {
-  return /\.mdx?$/.test(path);
+  return /\.(?:md|mdx|mdc)$/i.test(path) || path === ".cursorrules";
 }
 
 export function isAllowedDoc(path) {

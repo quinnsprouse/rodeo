@@ -40,7 +40,7 @@ const pyramidLayers: {
   },
   {
     name: "Prose",
-    detail: "Short guides, read when needed.",
+    detail: "How to show work and ask for help.",
     shape:
       "M98.5 134 L221.5 134 A9 9 0 0 1 228.58 148.55 L202.7 181.55 A9 9 0 0 1 195.62 185 L124.38 185 A9 9 0 0 1 117.3 181.55 L91.42 148.55 A9 9 0 0 1 98.5 134 Z",
     fill: "fill-primary/25",

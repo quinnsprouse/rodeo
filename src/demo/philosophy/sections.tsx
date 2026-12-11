@@ -126,8 +126,8 @@ export const sections: {
     body: (
       <>
         <p>
-          agents read everything you put in front of them. comments, tests, docs. all of it costs
-          context they could be spending on the actual task.
+          every comment, test, and doc an agent reads takes up space in its context window. i want
+          to spend that space on the task.
         </p>
         <TokenBarsFigure />
         <p>
@@ -163,8 +163,8 @@ export const sections: {
         </p>
         <Subheading>Docs</Subheading>
         <p>
-          rodeo has seven short guides. an agent opens one when the task needs it. a hook blocks new
-          docs in most of the repo, because docs go stale and agents trust them anyway.
+          i want the agent to show me what changed and tell me when it needs my help. that goes in
+          AGENTS.md. if it forgets to protect a submit button, i want the build to catch it.
         </p>
         <p>if something can be a lint rule, it's a lint rule.</p>
       </>

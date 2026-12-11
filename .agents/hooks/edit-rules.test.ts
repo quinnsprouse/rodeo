@@ -28,14 +28,20 @@ describe.concurrent("edit rules", () => {
     expect(actual).toEqual(expected);
   });
 
-  it("denies new Markdown docs outside docs/agents and agent config", async ({ expect }) => {
+  it("keeps new agent rules and design notes out of parallel guides", async ({ expect }) => {
     const { actual, expected } = await decisions([
       [write("docs/adr/0011-use-redis.md"), "deny"],
       [write("PLAN.md"), "deny"],
       [write("src/lib/README.md"), "deny"],
       [patch("*** Add File: docs/prd/checkout.md"), "deny"],
-      [write("docs/agents/DATA.md"), "allow"],
-      [write("gui/themes/midnight.md"), "allow"],
+      [write("docs/agents/DATA.md"), "deny"],
+      [write("gui/themes/midnight.md"), "deny"],
+      [write(".cursor/rules/extra.mdc"), "deny"],
+      [write(".cursorrules"), "deny"],
+      [write(".github/copilot-instructions.md"), "deny"],
+      [write(".agents/skills/extra/SKILL.md"), "deny"],
+      [write("AGENTS.md"), "allow"],
+      [write(".github/PULL_REQUEST_TEMPLATE.md"), "allow"],
       [write(".scratch/plan.md"), "allow"],
       [write("CLAUDE.md"), "allow"],
       [edit("README.md"), "allow"],
@@ -115,7 +121,9 @@ describe.concurrent("edit rules", () => {
       [inWorktree("lib/clean.ts"), "allow"],
       [inWorktree(".scratch/plan.md"), "allow"],
       [inWorktree("README.md"), "allow"],
-      [writeInFixture(".claude/notes.md"), "allow"],
+      [inWorktree("AGENTS.md"), "allow"],
+      [inWorktree(".cursor/rules/extra.mdc"), "deny"],
+      [writeInFixture(".claude/notes.md"), "deny"],
       [writeInFixture("lib/new.ts"), "allow"],
     ]);
     expect(actual).toEqual(expected);

@@ -44,7 +44,6 @@ const isNewDoc = (path, root) =>
 const sourceRules = [
   ...generatedPaths,
   ...toolOwnedPaths,
-  { test: isNewDoc, reason: docReason },
   { test: isAppUnitTest, reason: appUnitTestReason },
   buildOutput,
 ];
@@ -55,6 +54,8 @@ function brokenRule(filePath, projectRoot) {
     const hit = sourceRules.find((rule) => rule.test(path, root));
     if (hit) return hit;
   }
+  const checkout = physical.at(-1);
+  if (checkout && isNewDoc(checkout.path, checkout.root)) return { reason: docReason };
   return logical.some(({ path }) => buildOutput.test(path)) ? buildOutput : null;
 }
 

@@ -26,7 +26,7 @@ afterAll(() => {
 
 describe("capture warm-up after an edit", () => {
   it("leaves the daemon alone after an edit outside the app, and in CI", ({ expect }) => {
-    expect(afterEdit(["docs/agents/TESTING.md", "lint/rules.js"])).toBe(false);
+    expect(afterEdit(["AGENTS.md", "lint/rules.js"])).toBe(false);
     expect(afterEdit(["src/routes/index.tsx"], { CI: "true" })).toBe(false);
     expect(launched).toEqual([]);
   });
