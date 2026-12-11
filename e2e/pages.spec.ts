@@ -6,7 +6,7 @@ import { appOrigin } from "./environment";
 import { checkEveryPage, checkEveryRoute } from "./every-page";
 import { firstLoadDownloads } from "./first-load";
 import { expect, test } from "./fixtures";
-import { axeViolations, pageColors, pageRoutes, structuredData } from "./helpers";
+import { axeViolations, chromePaintedBackground, pageRoutes, structuredData } from "./helpers";
 import { offerWebMcp } from "./web-mcp";
 
 const firstLoadBudgets = [
@@ -66,16 +66,34 @@ test("every page renders one main landmark that the skip link reaches", async ({
   });
 });
 
+const smallestTextIosLeavesUnzoomed = 16;
+
 test.describe(() => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
-  test("every page fits a 390px screen once its motion settles", async ({ context }) => {
+  test("every page fits a phone without horizontal scrolling or zoom on focus", async ({
+    context,
+  }) => {
     await checkEveryPage(context, async (page) => {
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
       }));
-      expect(scrollWidth, "The page scrolls sideways").toBeLessThanOrEqual(clientWidth);
+      expect.soft(scrollWidth, "The page scrolls sideways").toBeLessThanOrEqual(clientWidth);
+
+      const small = await page
+        .locator(
+          "input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea",
+        )
+        .evaluateAll(
+          (fields, smallest) =>
+            fields
+              .filter((field) => Number.parseFloat(getComputedStyle(field).fontSize) < smallest)
+              .map((field) => field.getAttribute("aria-label") ?? field.id ?? field.tagName),
+          smallestTextIosLeavesUnzoomed,
+        );
+
+      expect(small, "Set these fields in text-m or larger, at least 16px").toEqual([]);
     });
   });
 });
@@ -85,26 +103,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     // why: Axe samples colors mid-animation, so reduced motion renders the settled page.
     test.use({ colorScheme, reducedMotion: "reduce" });
 
-    test("every page has no WCAG violations", async ({ context }) => {
+    test("every page passes WCAG checks and matches its browser chrome", async ({ context }) => {
       await checkEveryPage(context, async (page) => {
+        await chromePaintedBackground(page);
         expect(await axeViolations(page)).toEqual([]);
-      });
-    });
-
-    test("every page paints the browser chrome with its background", async ({ context }) => {
-      await checkEveryPage(context, async (page) => {
-        const { background } = await pageColors(page);
-        await expect
-          .poll(async () => (await pageColors(page)).chrome, {
-            message: "theme-color paints the body background",
-          })
-          .toBe(background);
       });
     });
   });
 }
 
-test("every page names its canonical URL from the configured origin, without the query", async ({
+test("canonical links and structured data agree on the page URL without the query", async ({
   context,
 }) => {
   await checkEveryPage(
@@ -113,23 +121,12 @@ test("every page names its canonical URL from the configured origin, without the
       const canonical = new URL(path, appOrigin).href;
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+      const blocks = await structuredData(page);
+      expect(path !== "/" || blocks.length > 0, "The home page describes the site").toBe(true);
+      for (const data of blocks) expect(JSON.stringify(data)).toContain(JSON.stringify(canonical));
     },
     { search: "?utm_source=newsletter" },
   );
-});
-
-test("every page's structured data parses and names the page's canonical URL", async ({
-  context,
-}) => {
-  const described: string[] = [];
-  await checkEveryPage(context, async (page, { path }) => {
-    const canonical = JSON.stringify(new URL(path, appOrigin).href);
-    for (const data of await structuredData(page)) {
-      expect(JSON.stringify(data)).toContain(canonical);
-      described.push(path);
-    }
-  });
-  expect(described, "The home page describes the site").toContain("/");
 });
 
 test("every page offers a Markdown version, and llms.txt lists the listed ones", async ({
@@ -198,20 +195,24 @@ test("every page shares an image of the type, size, and version it declares", as
   });
 });
 
-test("every page's first load stays within its JavaScript and CSS budgets", async ({
+test("first loads stay within the CSS, JavaScript and optional WebMCP budgets", async ({
   baseURL,
   browser,
   context,
 }) => {
   await checkEveryRoute(context, async ({ path }) => {
-    const downloads = await firstLoadDownloads(browser, new URL(path, baseURL).href);
-    expect(downloads, `${path} downloads JavaScript or CSS the app serves`).not.toEqual([]);
+    const url = new URL(path, baseURL).href;
+    const [downloads, withBridge] = await Promise.all([
+      firstLoadDownloads(browser, url),
+      firstLoadDownloads(browser, url, offerWebMcp),
+    ]);
 
     for (const { kind, bytes: sharedBudget, toShrink } of firstLoadBudgets) {
       const budget = budgetFor(path, kind, sharedBudget);
       const ofKind = downloads
         .filter((asset) => asset.kind === kind)
         .toSorted((heavier, lighter) => lighter.bytes - heavier.bytes);
+      expect(ofKind, `${path} downloads ${kind} the app serves`).not.toEqual([]);
       const total = ofKind.reduce((sum, { bytes }) => sum + bytes, 0);
       const largest = ofKind
         .slice(0, 3)
@@ -223,20 +224,8 @@ test("every page's first load stays within its JavaScript and CSS budgets", asyn
         `A first visit to ${path} downloads ${kilobytes(total)} of ${kind}, over the ${kilobytes(budget)} budget in e2e/pages.spec.ts. The largest files are ${largest}. ${toShrink}. If the first view needs what it loads, give this page its own budget and the reason in pagesWithALargerBudget, and leave the limit for other pages alone.`,
       ).toBeLessThanOrEqual(budget);
     }
-  });
-});
 
-test("a browser that offers WebMCP downloads only the agent bridge on top of a first load", async ({
-  baseURL,
-  browser,
-  context,
-}) => {
-  await checkEveryRoute(context, async ({ path }) => {
-    const url = new URL(path, baseURL).href;
-    const added =
-      scriptBytes(await firstLoadDownloads(browser, url, offerWebMcp)) -
-      scriptBytes(await firstLoadDownloads(browser, url));
-
+    const added = scriptBytes(withBridge) - scriptBytes(downloads);
     expect(added, `${path} loads the agent bridge when the browser offers WebMCP`).toBeGreaterThan(
       0,
     );

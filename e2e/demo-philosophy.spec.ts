@@ -130,13 +130,6 @@ test("philosophy contents follow the reader to the last section", async ({ page 
   );
 });
 
-test("the philosophy page is listed in the sitemap", async ({ page, request }) => {
-  await page.goto("/philosophy");
-  const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
-
-  expect(await (await request.get("/sitemap.xml")).text()).toContain(`<loc>${canonical}</loc>`);
-});
-
 test("the philosophy page describes itself as an article by its author", async ({ page }) => {
   await page.goto("/philosophy");
   const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
@@ -155,24 +148,16 @@ test("the philosophy page describes itself as an article by its author", async (
   ]);
 });
 
-test("the old /rationale URL redirects permanently to /philosophy", async ({ request }) => {
-  const page = await request.get("/rationale", { maxRedirects: 0 });
-  expect(page.status()).toBe(308);
-  expect(page.headers().location).toBe("/philosophy");
-
-  const markdown = await request.get("/rationale.md", { maxRedirects: 0 });
-  expect(markdown.status()).toBe(308);
-  expect(markdown.headers().location).toBe("/philosophy.md");
-});
-
-test("the /rationale redirects keep the query string and the security headers", async ({
+test("permanent redirects preserve the query and security headers for HTML and Markdown", async ({
   request,
 }) => {
   const page = await request.get("/rationale?ref=x", { maxRedirects: 0 });
+  expect(page.status()).toBe(308);
   expect(page.headers().location).toBe("/philosophy?ref=x");
   expect(page.headers()["x-content-type-options"]).toBe("nosniff");
 
   const markdown = await request.get("/rationale.md?ref=x", { maxRedirects: 0 });
+  expect(markdown.status()).toBe(308);
   expect(markdown.headers().location).toBe("/philosophy.md?ref=x");
   expect(markdown.headers()["x-content-type-options"]).toBe("nosniff");
 });

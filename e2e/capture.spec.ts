@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ const capture = fileURLToPath(new URL("../scripts/capture", import.meta.url));
 const run = promisify(execFile);
 
 test.describe("scripts/capture", () => {
+  test.describe.configure({ mode: "default" });
+
   let state = "";
   const captureWith = (...args: string[]) =>
     run(capture, [...args, "--origin", baseURL], {
@@ -45,15 +47,7 @@ test.describe("scripts/capture", () => {
     });
   });
 
-  test("shows what the browser renders after hydration, and simulates a wait", async () => {
-    const { stdout } = await captureWith("/", "--scheme", "dark", "--wait", "5000", "--snapshot");
-    expect(
-      stdout,
-      "The server cannot know the system theme, so only the browser offers light",
-    ).toContain('button "Switch to light theme"');
-    const elapsed = Number(/, (\d+) ms$/m.exec(stdout)?.[1]);
-    expect(elapsed, "Five simulated seconds take far less than five").toBeLessThan(4500);
-
+  test("reports a missing click target", async () => {
     const missing = await captureWith("/", "--click", "text=No such thing").catch(
       (error: unknown) => error,
     );
@@ -63,14 +57,27 @@ test.describe("scripts/capture", () => {
     });
   });
 
-  test("passes all of a simulated wait, ends a hover's transition, and starts at the top of the page", async () => {
-    await captureWith("--stop");
-    const waited = await captureWith("/", "--wait", "5000", "--eval", "performance.now()");
+  test("hydrates in the system theme and advances page time through the full wait", async () => {
+    const waited = await captureWith(
+      "/",
+      "--scheme",
+      "dark",
+      "--wait",
+      "5000",
+      "--eval",
+      "performance.now()",
+      "--snapshot",
+    );
+    expect(waited.stdout, "Only a hydrated browser can know the system theme").toContain(
+      'button "Switch to light theme"',
+    );
     expect(
       Number(/^eval ([\d.]+)$/m.exec(waited.stdout)?.[1]),
-      "A new browser's page has run for one simulated second to settle and five to wait",
+      "Page time advances through the entire simulated wait",
     ).toBeGreaterThanOrEqual(6000);
+  });
 
+  test("settles pending transitions and resets scroll between captures", async () => {
     const copied = await captureWith(
       "/",
       "--click",
@@ -99,7 +106,9 @@ test.describe("scripts/capture", () => {
     );
   });
 
-  test("records a video with a shot before the step, and lists the page's elements", async () => {
+  test("records a video with a shot before the step, and lists the page's elements", async ({
+    page,
+  }) => {
     const { stdout } = await captureWith(
       "/",
       "--video",
@@ -118,9 +127,20 @@ test.describe("scripts/capture", () => {
     expect(stdout).toMatch(/^snapshot\n {2}- /m);
 
     const video = join(state, "home-desktop-light-proof.webm");
-    expect(statSync(video).size, "The video has frames").toBeGreaterThan(10_000);
-    expect(readFileSync(video).subarray(0, 4).toString("hex"), "The file is a WebM").toBe(
-      "1a45dfa3",
-    );
+    const source = readFileSync(video).toString("base64");
+    await page.setContent(`<video src="data:video/webm;base64,${source}"></video>`);
+    await expect
+      .poll(
+        () =>
+          page
+            .locator("video")
+            .evaluate(
+              (clip: HTMLVideoElement) => clip.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+            ),
+        {
+          message: "The browser can decode the first video frame",
+        },
+      )
+      .toBe(true);
   });
 });

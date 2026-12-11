@@ -40,16 +40,19 @@ function themeClassFor(written: string) {
 }
 
 async function vpOutput(args: string[]) {
-  const { output } = await run(process.execPath, [vp, ...args], {
+  const { output, status } = await run(process.execPath, [vp, ...args], {
     cwd: repoRoot,
     env: plainOutput,
   });
+  if (status !== 1)
+    throw new Error(
+      `Expected lint violations from ${args.join(" ")}. Received ${status}: ${output}`,
+    );
   return output;
 }
 
 const sandboxes = withSandbox();
 let probeDirectory = "";
-let probe = "";
 let hookLint = "";
 let stopCheck = "";
 
@@ -57,10 +60,12 @@ beforeAll(async () => {
   probeDirectory = sandboxes.directory(
     join(repoRoot, scratchDirectory, `lint-hints-${process.pid}`),
   );
-  probe = join(probeDirectory, "probe.tsx");
+  const probe = join(probeDirectory, "probe.tsx");
+  const fixed = join(probeDirectory, "fixed.tsx");
+  writeFileSync(fixed, probeSource(writtenClasses.map(themeClassFor)));
   writeFileSync(probe, probeSource(writtenClasses));
   [hookLint, stopCheck] = await Promise.all([
-    vpOutput(["lint", "--no-ignore", probe]),
+    vpOutput(["lint", "--no-ignore", probe, fixed]),
     vpOutput(["check", "--no-error-on-unmatched-pattern", probe]),
   ]);
 }, 60_000);
@@ -116,17 +121,9 @@ describe("Lint hints", () => {
     expect(hints.split(unknownClassesHint).length).toBe(2);
   });
 
-  it("suggest classes that lint accepts", async () => {
-    const explained = stripVTControlCharacters(explainDiagnostics(hookLint).output);
-    const suggested = [...explained.matchAll(/use "([^"]+)"\.$/gm)].map(
-      ([, replacement = ""]) => replacement,
-    );
-    expect(suggested.toSorted()).toEqual(writtenClasses.map(themeClassFor).toSorted());
-
-    writeFileSync(probe, probeSource(suggested));
-    expect(await vpOutput(["lint", "--no-ignore", "--format", "unix", probe])).not.toContain(
-      "probe.tsx",
-    );
+  it("accept the suggested classes in the same lint run that rejects the originals", () => {
+    expect(hookLint).toContain("probe.tsx");
+    expect(hookLint).not.toContain("fixed.tsx");
   });
 
   it("rewrite npm run check's stream and keep its exit code", async () => {

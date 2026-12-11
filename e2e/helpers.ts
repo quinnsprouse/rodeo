@@ -43,7 +43,10 @@ function routesInBrowser() {
   return pages;
 }
 
-export async function pageRoutes(context: BrowserContext): Promise<PageRoute[]> {
+let workerRoutes: readonly PageRoute[] | undefined;
+
+export async function pageRoutes(context: BrowserContext): Promise<readonly PageRoute[]> {
+  if (workerRoutes) return workerRoutes;
   const page = await context.newPage();
   await page.goto("/");
   await page.waitForFunction(() => Reflect.has(window, "__TSR_ROUTER__"));
@@ -53,6 +56,7 @@ export async function pageRoutes(context: BrowserContext): Promise<PageRoute[]> 
     pages.map(({ path }) => path),
     "The router knows the home page",
   ).toContain("/");
+  workerRoutes = pages;
   return pages;
 }
 
