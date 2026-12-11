@@ -100,7 +100,7 @@ export const serverFnRequiresValidator = defineRule({
     },
     messages: {
       missing:
-        "This server function reads `data` without a validator. Add .validator(schema) with a Zod schema before .handler(); see docs/agents/TANSTACK_START.md",
+        "This server function reads `data` without a validator. Add .validator(schema) with a Zod schema before .handler().",
     },
     schema: [],
   },

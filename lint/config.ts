@@ -5,6 +5,7 @@ import { exampleFeatureDirectory, generatedFiles } from "#tooling/project";
 import { designSystemRules } from "./design-system";
 import { lintExceptions } from "./exceptions";
 import { layerOverrides, restrictImports } from "./layers";
+import { performanceRules, reactCompilerRules } from "./react-rules";
 import { browserTestScopes, commentScopes, rodeoPlugin, rodeoRules } from "./rodeo-rules";
 
 const builtinPlugins = [
@@ -21,12 +22,12 @@ const builtinPlugins = [
 ] as const;
 
 const jsPlugins = [
-  { name: "react-hooks-js", specifier: "eslint-plugin-react-hooks" },
   { name: "playwright", specifier: "eslint-plugin-playwright" },
   { name: "shadcn", specifier: "@shadcn/lint" },
   { name: "eslint-tanstack-router", specifier: "@tanstack/eslint-plugin-router" },
   { name: "landmines", specifier: "@interfere/landmines" },
   { name: "design-system", specifier: "outtrue" },
+  { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
   rodeoPlugin,
 ] as const;
 
@@ -93,27 +94,6 @@ const suitesThatRunRealProcesses = {
   ".agents/hooks/stop-check.test.ts": 1,
   "lint/toolchain.test.ts": 1,
 };
-
-const reactHooksRules = {
-  "react-hooks-js/rules-of-hooks": "error",
-  "react-hooks-js/exhaustive-deps": "error",
-  "react-hooks-js/config": "error",
-  "react-hooks-js/error-boundaries": "error",
-  "react-hooks-js/gating": "error",
-  "react-hooks-js/globals": "error",
-  "react-hooks-js/immutability": "error",
-  "react-hooks-js/incompatible-library": "error",
-  "react-hooks-js/preserve-manual-memoization": "error",
-  "react-hooks-js/purity": "error",
-  "react-hooks-js/refs": "error",
-  "react-hooks-js/set-state-in-effect": "error",
-  "react-hooks-js/set-state-in-render": "error",
-  "react-hooks-js/static-components": "error",
-  "react-hooks-js/unsupported-syntax": "error",
-  "react-hooks-js/todo": "error",
-  "react-hooks-js/use-memo": "error",
-  "react-hooks-js/void-use-memo": "error",
-} as const;
 
 const controlsNamedByWrappingLabel = ["Checkbox", "Input", "Radio", "RadioGroupItem", "Switch"];
 
@@ -241,7 +221,8 @@ export const lintConfig = {
 
     "eslint-tanstack-router/create-route-property-order": "error",
 
-    ...reactHooksRules,
+    ...reactCompilerRules,
+    ...performanceRules,
   },
   overrides: [
     {
@@ -290,9 +271,10 @@ export const lintConfig = {
     ...layerOverrides(),
     {
       // why: The shadcn kit owns its appearance and may need structural values such as
-      // ring-[3px].
+      // ring-[3px]. UI SDK measures a panel that opens, and the kit animates that height.
       files: ["src/components/ui/**"],
       rules: {
+        "rodeo/no-layout-transition-classes": "off",
         "shadcn/no-restyle": "off",
         "shadcn/no-arbitrary-values": "off",
         "shadcn/require-static-classes": "off",

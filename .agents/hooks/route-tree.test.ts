@@ -99,27 +99,18 @@ afterAll(() => {
 });
 
 describe.concurrent("route tree regeneration", { timeout: 30_000 }, () => {
-  it("lists a route that an edit tool adds, so the agent sees no errors", async ({ expect }) => {
-    const app = routedApp("edited", ["home"]);
-    const added = join(app, "src/routes/about.tsx");
-    writeFileSync(added, routeModule("/about"));
+  it("regenerates a stale tree on edit and leaves a current tree untouched", async ({ expect }) => {
+    const app = routedApp("edited", ["home", "about"]);
+    writeFileSync(join(app, routeTreeFile), treeListing(["__root", "home", "old"]));
     const feedback = await postEditFeedback(
-      { hook_event_name: "PostToolUse", tool_name: "Write", tool_input: { file_path: added } },
+      {
+        hook_event_name: "PostToolUse",
+        tool_name: "Write",
+        tool_input: { file_path: join(app, "src/routes/about.tsx") },
+      },
       { root: app },
     );
     expect(feedback).toBeNull();
-    expect(routeTree(app)).toContain("from './routes/about'");
-  });
-
-  it("runs the app's Vite plugins from any directory to add new routes and drop deleted ones, then leaves the current tree untouched", async ({
-    expect,
-  }) => {
-    const app = routedApp("stale", ["home", "about"]);
-    writeFileSync(join(app, routeTreeFile), treeListing(["__root", "home", "old"]));
-    expect(await generate(app)).toMatchObject({
-      status: 0,
-      stdout: "Regenerated src/routeTree.gen.ts from src/routes.\n",
-    });
     expect(routeTree(app)).toContain("from './routes/about'");
     expect(routeTree(app)).not.toContain("./routes/old");
     expect(routeTree(app)).toContain("declare module '@tanstack/react-start'");

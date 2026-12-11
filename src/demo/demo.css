@@ -59,7 +59,7 @@
   }
 }
 
-@custom-variant indicator-unplaced (&:where([role="tablist"]:has(> [data-slot="tabs-indicator"]:not([style*="--active-tab-left"])) *));
+@custom-variant indicator-unplaced (:where([role="tablist"]:has(> [data-slot="tabs-indicator"]:not([style*="--active-tab-left"]))) &);
 
 @utility clip-to-active-tab {
   clip-path: inset(
@@ -74,6 +74,8 @@
 }
 
 @utility follow-active-row {
+  /* why: The highlight takes the height of the row it follows, and rows differ in height.
+     It is absolutely positioned, so the change moves nothing else. */
   translate: 0 var(--row-top, 0px);
   height: var(--row-height, 0px);
   @media (prefers-reduced-motion: no-preference) {

@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 
+import { diagnosticReader } from "#tooling/lint-hints";
+
 const TASK_COMMUNICATION_FAILURE = "Failed to set up task communication";
 const OUTPUT_TAIL_LIMIT = 8_192;
 
@@ -16,25 +18,53 @@ const taskEnv = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !name.startsWith("npm_lifecycle_")),
 );
 
+function lineRewriter(destination, reader) {
+  let partial = "";
+
+  function flush() {
+    if (partial) destination.write(reader.line(partial));
+    partial = "";
+  }
+
+  return {
+    write(text) {
+      const lines = `${partial}${text}`.split("\n");
+      partial = lines.pop();
+      if (lines.length > 0) destination.write(`${lines.map(reader.line).join("\n")}\n`);
+      if (partial.length > OUTPUT_TAIL_LIMIT) flush();
+    },
+    flush,
+  };
+}
+
 function run(args) {
   return new Promise((resolve, reject) => {
     const child = spawn("vp", args, {
       env: taskEnv,
       stdio: ["inherit", "pipe", "pipe"],
     });
+    const reader = diagnosticReader();
     let outputTail = "";
 
     function forward(stream, destination) {
+      const rewriter = lineRewriter(destination, reader);
+      stream.setEncoding("utf8");
       stream.on("data", (chunk) => {
-        destination.write(chunk);
+        rewriter.write(chunk);
         outputTail = `${outputTail}${chunk}`.slice(-OUTPUT_TAIL_LIMIT);
       });
+      return rewriter;
     }
 
-    forward(child.stdout, process.stdout);
-    forward(child.stderr, process.stderr);
+    const rewriters = [
+      forward(child.stdout, process.stdout),
+      forward(child.stderr, process.stderr),
+    ];
     child.on("error", reject);
-    child.on("close", (code, signal) => resolve({ code: code ?? 1, signal, outputTail }));
+    child.on("close", (code, signal) => {
+      for (const rewriter of rewriters) rewriter.flush();
+      resolve({ code: code ?? 1, signal, outputTail, hints: reader.hints() });
+    });
   });
 }
 
@@ -44,6 +74,8 @@ if (result.code !== 0 && result.outputTail.includes(TASK_COMMUNICATION_FAILURE))
   console.warn("Vite Task communication is unavailable; retrying this profile without cache.");
   result = await run(["run", "--no-cache", ...taskAndFlags]);
 }
+
+if (result.hints) process.stdout.write(`\n${result.hints.trimStart()}\n`);
 
 if (result.signal) {
   process.kill(process.pid, result.signal);

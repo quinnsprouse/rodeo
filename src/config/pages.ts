@@ -13,13 +13,12 @@ interface PageFacts {
   author: typeof author;
 }
 
-export interface Page {
-  title?: string;
-  description?: string;
+export type Page = {
+  title: string;
+  description: string;
   image?: { path: string; version: string; alt: string };
   structuredData?: (page: PageFacts) => object;
-  listed?: false;
-}
+} & ({ listed: true; examplePath?: never } | { listed: false; examplePath?: `/${string}` });
 
 interface PageMatch {
   routeId: string;
@@ -39,8 +38,8 @@ export function currentPage<Match extends PageMatch>(matches: readonly Match[]) 
   return match?.status === "success" ? match : undefined;
 }
 
-function pageText(page: Page = {}) {
-  return { title: page.title ?? site.title, description: page.description ?? site.description };
+function pageText(page?: Page) {
+  return { title: page?.title ?? site.title, description: page?.description ?? site.description };
 }
 
 export function listedPages<Path extends string>({
@@ -53,7 +52,7 @@ export function listedPages<Path extends string>({
       ([path, { options }]) =>
         options.component !== undefined &&
         !path.includes("$") &&
-        options.staticData?.page?.listed !== false,
+        options.staticData?.page?.listed === true,
     )
     .map(([path, { options }]) => {
       const { title, description } = pageText(options.staticData?.page);
@@ -102,11 +101,11 @@ const siteMeta: HeadTag[] = [
 ];
 
 export function pageHead(match: PageMatch | undefined, origin: string | undefined) {
-  const page = match?.staticData.page ?? {};
+  const page = match?.staticData.page;
   const text = pageText(page);
   if (!origin) return { meta: [...textMeta(text), ...siteMeta], links: [], scripts: [] };
 
-  const image = page.image ?? site.image;
+  const image = page?.image ?? site.image;
   const imageUrl = `${absoluteUrl(image.path, origin)}?v=${image.version}`;
   const meta = [...textMeta(text), ...imageMeta(imageUrl, image.alt), ...siteMeta];
   if (!match) return { meta, links: [], scripts: [] };
@@ -119,7 +118,7 @@ export function pageHead(match: PageMatch | undefined, origin: string | undefine
       { rel: "canonical", href: url },
       { rel: "alternate", type: "text/markdown", href: absoluteUrl(markdownPath(path), origin) },
     ],
-    scripts: page.structuredData
+    scripts: page?.structuredData
       ? [structuredDataScript(page.structuredData({ url, ...text, imageUrl, author }))]
       : [],
   };

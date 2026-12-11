@@ -28,7 +28,7 @@ return <span>{label}</span>;
   },
   {
     name: "missing hook dependencies",
-    rule: "react-hooks-js(exhaustive-deps)",
+    rule: "react-hooks(exhaustive-deps)",
     source: `import { useCallback } from "react";
 export function Probe({ title }: { title: string }) {
 const name = useCallback((node: HTMLElement | null) => node?.setAttribute("title", title), []);
@@ -37,7 +37,7 @@ return <p ref={name} />;
   },
   {
     name: "conditional hooks",
-    rule: "react-hooks-js(rules-of-hooks)",
+    rule: "react-hooks(rules-of-hooks)",
     source: `import { useState } from "react";
 export function Probe({ enabled }: { enabled: boolean }) {
 if (enabled) useState(0);
@@ -46,7 +46,7 @@ return null;
   },
   {
     name: "a try without a catch in a component",
-    rule: "react-hooks-js(todo)",
+    rule: "react(todo)",
     source: `import { useState } from "react";
 export function Probe({ save }: { save: () => Promise<void> }) {
   const [saving, setSaving] = useState(false);
@@ -64,7 +64,7 @@ export function Probe({ save }: { save: () => Promise<void> }) {
   },
   {
     name: "components React Compiler cannot compile",
-    rule: "react-hooks-js(todo)",
+    rule: "react(todo)",
     source: `import { lazy } from "react";
 export function Probe() {
 const Panel = lazy(() => import("./panel"));

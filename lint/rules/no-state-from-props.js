@@ -76,7 +76,7 @@ export const noStateFromProps = defineRule({
         "useState seeded from a prop silently desyncs when the prop changes; derive the value, lift the state, or remount with key.",
     },
     messages: {
-      prop: "useState is seeded from prop `{{name}}`, which will not update when the prop changes. Derive it during render, lift the state to the parent, or pass key= to remount. Props named {{exempt}} are exempt. See docs/agents/REACT_PATTERNS.md",
+      prop: "useState is seeded from prop `{{name}}`, which will not update when the prop changes. Derive it during render, lift the state to the parent, or pass key= to remount. Props named {{exempt}} are exempt.",
     },
     schema: [],
   },

@@ -4,6 +4,30 @@ import type { Probe, PolicyTopic, RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
   {
+    name: "a live result rendered as a paragraph with an explicit status role",
+    rule: "jsx-a11y(prefer-tag-over-role)",
+    source: `export function Probe({ count }: { count: number }) {
+  return <p role="status">{count} items</p>;
+}`,
+  },
+  {
+    name: "a submit hidden in a spread without a confirmation or a reason",
+    rule: "typescript(TS2322)",
+    source: `import { Button } from "@/components/ui/button";
+const props = { type: "submit" } as const;
+export function Probe() {
+  return <Button {...props}>Place order</Button>;
+}`,
+  },
+  {
+    name: "a destructive Button marked safe to press",
+    rule: "typescript(TS2322)",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe() {
+  return <Button variant="destructive" agentMayPress="Undo is available">Delete</Button>;
+}`,
+  },
+  {
     name: "a native button where the kit has Button",
     rule: "design-system(no-rebuilt-primitives)",
     source: `export function Probe({ onSave }: { onSave: () => void }) {
@@ -83,9 +107,69 @@ export function Probe({ onSave }: { onSave: () => void }) {
   );
 }`,
   },
+  {
+    name: "a submit Button an agent could press alone",
+    rule: "rodeo(submit-requires-agent-confirm)",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe({ send }: { send: () => void }) {
+  return (
+    <form action={send}>
+      <Button type="submit">Send feedback</Button>
+    </form>
+  );
+}`,
+  },
+  {
+    name: "a destructive Button with a blank confirmation",
+    rule: "rodeo(submit-requires-agent-confirm)",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe({ remove }: { remove: () => void }) {
+  return <Button variant="destructive" data-agent-confirm=" " onClick={remove}>Delete account</Button>;
+}`,
+  },
 ];
 
 const allowed: Probe[] = [
+  {
+    name: "the native live result and a protected non-submit action",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe({ count, onPay }: { count: number; onPay: () => void }) {
+  return (
+    <div>
+      <output>{count} items</output>
+      <Button type="button" disabled={count === 0} data-agent-confirm="Pays for the order" onClick={onPay}>
+        Pay
+      </Button>
+    </div>
+  );
+}`,
+  },
+  {
+    name: "a translated confirmation and a message supplied at runtime",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe({ message }: { message: string }) {
+  return <>
+    <Button variant="destructive" data-agent-confirm="削除します">削除</Button>
+    <Button type="submit" data-agent-confirm={message}>Send</Button>
+  </>;
+}`,
+  },
+  {
+    name: "a submit Button left to a person, and a search an agent may press alone",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe({ record, search }: { record: () => void; search: () => void }) {
+  return (
+    <>
+      <form action={record}>
+        <Button type="submit" data-agent-confirm="Records this visit">Save visit</Button>
+      </form>
+      <form action={search}>
+        <Button type="submit" agentMayPress="Only searches the docs">Search</Button>
+      </form>
+    </>
+  );
+}`,
+  },
   {
     name: "a decorative layer that covers the screen",
     source: `export function Probe() {

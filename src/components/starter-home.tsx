@@ -6,6 +6,9 @@ import { site } from "@/config/site";
 import { website } from "@/lib/structured-data";
 
 export const starterPage: Page = {
+  title: site.title,
+  description: site.description,
+  listed: true,
   structuredData: (page) => ({ "@context": "https://schema.org", ...website(page) }),
 };
 

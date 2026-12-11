@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { extname, isAbsolute, relative } from "node:path";
 
-import { hintsFor } from "#tooling/lint-hints";
+import { explainDiagnostics } from "#tooling/lint-hints";
 import { checkableExtensions, lintableExtensions, typedExtensions } from "#tooling/project";
 
 import { warmCapture } from "./capture-warmup.mjs";
@@ -84,6 +84,11 @@ function problem(result, heading) {
   return result.ok ? [] : [`${heading}\n${result.output}`];
 }
 
+function explained(result) {
+  const { output, hints } = explainDiagnostics(result.output);
+  return { ...result, output: `${output}${hints}` };
+}
+
 async function problemsIn(files, root) {
   const lintable = withExtension(files, lintableExtensions);
   const typed = withExtension(files, typedExtensions);
@@ -109,10 +114,7 @@ async function problemsIn(files, root) {
   return [
     ...problem(routeTree, `Route tree generation failed after editing ${pathList(files)}.`),
     ...problem(format, `Automatic formatting failed for ${pathList(files)}.`),
-    ...problem(
-      { ...lint, output: `${lint.output}${hintsFor(lint.output)}` },
-      `Lint found an issue in ${pathList(lintable)}.`,
-    ),
+    ...problem(explained(lint), `Lint found an issue in ${pathList(lintable)}.`),
     ...problem(typecheck, `Type checking found an issue after editing ${pathList(typed)}.`),
   ];
 }

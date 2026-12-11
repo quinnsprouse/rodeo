@@ -11,6 +11,7 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     defaultPreload: "intent",
+    defaultStructuralSharing: true,
     defaultErrorComponent: RouteErrorComponent,
     defaultNotFoundComponent: RouteNotFoundComponent,
     notFoundMode: "root",

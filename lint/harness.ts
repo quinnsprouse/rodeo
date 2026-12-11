@@ -203,7 +203,9 @@ export function ruleProbes() {
     lint,
     rulesHit: (target: RuleProbe) => lint(target).map((hit) => hit.rule),
     probe: (source: string, file = "src/probe.tsx"): RuleProbe => {
-      const unique = file.replace(/(\.[^/]+)$/, `-${probes.length}$1`);
+      const unique = probes.some((entry) => entry.file === file)
+        ? file.replace(/(\.[^/]+)$/, `-${probes.length}$1`)
+        : file;
       const registered = { file: normalize(unique), source };
       probes.push(registered);
       return registered;

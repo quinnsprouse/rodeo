@@ -3,6 +3,7 @@ import type { Page } from "@/config/pages";
 export const published = "2026-10-17";
 
 export const philosophyPage = {
+  listed: true,
   title: "Rodeo Philosophy",
   description:
     "how i think about building with agents, and why rodeo has strict lint and no code comments, unit tests, or long docs.",

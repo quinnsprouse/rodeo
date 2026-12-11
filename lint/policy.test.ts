@@ -13,6 +13,7 @@ import { correctnessProbes } from "./policy/correctness";
 import { designSystemProbes } from "./policy/design-system";
 import { layerProbes } from "./policy/layers";
 import { libraryProbes } from "./policy/libraries";
+import { performanceProbes } from "./policy/performance";
 import { layerPrefix, standIns, type PolicyTopic, type Probe } from "./policy/probe";
 import { reactProbes } from "./policy/react";
 import { stylingProbes } from "./policy/styling";
@@ -30,6 +31,7 @@ const topics: PolicyTopic[] = [
   stylingProbes,
   designSystemProbes,
   libraryProbes,
+  performanceProbes,
   layerProbes,
   codeShapeProbes,
   testProbes,

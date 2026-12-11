@@ -18,9 +18,7 @@ import * as z from "zod/mini";
 import { hermeticGitEnv } from "#tooling/git-env";
 import { run } from "#tooling/run";
 
-import { postEditFeedback } from "./post-edit.mjs";
 import { event as guardHookEvent } from "./pre-tool-guard.mjs";
-import { stopCheck } from "./stop-check.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const gitEnv = hermeticGitEnv();
@@ -93,6 +91,7 @@ function editEvent(filePath: string) {
   return { hook_event_name: "PostToolUse", tool_name: "Edit", tool_input: { file_path: filePath } };
 }
 
+const installAdvice: unknown = expect.stringContaining("npm ci");
 const stopEvent = { hook_event_name: "Stop", stop_hook_active: false };
 
 beforeAll(() => {
@@ -142,14 +141,22 @@ describe.concurrent("hooks run as processes from a copy in a fixture", { timeout
     const outside = editEvent(join(fixtures, "outside.ts"));
     expect(await runHook("post-edit", inside)).toEqual({
       status: 0,
-      printed: [await postEditFeedback(inside, { root: project() })],
+      printed: [
+        {
+          hookSpecificOutput: {
+            hookEventName: "PostToolUse",
+            additionalContext: installAdvice,
+          },
+        },
+      ],
     });
     expect(await runHook("post-edit", outside)).toEqual({ status: 0, printed: [] });
   });
 
   it("the stop check prints its verdict on stdout", async () => {
-    const verdict = await stopCheck(stopEvent, { root: project() });
-    expect(verdict).toHaveProperty("decision", "block");
-    expect(await runHook("stop-check", stopEvent)).toEqual({ status: 0, printed: [verdict] });
+    expect(await runHook("stop-check", stopEvent)).toMatchObject({
+      status: 0,
+      printed: [{ decision: "block", reason: installAdvice }],
+    });
   });
 });

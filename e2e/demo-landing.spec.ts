@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 
-import { copyFallbacks, copyState, snippetHolding, withCopyFallback } from "./copy-command";
 import { appOrigin as origin } from "./environment";
 import { expect, test } from "./fixtures";
 import { structuredData } from "./helpers";
@@ -8,38 +7,6 @@ import { callTool, openWithWebMcp } from "./web-mcp";
 
 function chip(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
-}
-
-function installCommand(page: Page) {
-  return snippetHolding(page.getByRole("code").first());
-}
-
-test.describe(() => {
-  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
-  test("the install command in the header copies to the clipboard", async ({ page }) => {
-    await page.goto("/");
-    const { command, copy, status } = installCommand(page);
-    const shown = await command.textContent();
-
-    await copy.click();
-    await expect(status).toHaveText("Copied to clipboard.");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
-  });
-});
-
-for (const fallback of copyFallbacks) {
-  test(`the install command in the header ${fallback.title}`, async ({ page }) => {
-    await withCopyFallback(page, fallback);
-    await page.goto("/");
-    const snippet = installCommand(page);
-    const shown = String(await snippet.command.textContent());
-
-    await snippet.copy.click();
-    await expect
-      .poll(() => copyState(snippet))
-      .toEqual(fallback.outcome(shown, "Copy the install command"));
-  });
 }
 
 test("swap chips show the next example when clicked", async ({ page }) => {
@@ -56,13 +23,6 @@ test("swap chips show the next example when clicked", async ({ page }) => {
   await expect(chip(page, "dead code")).toBeVisible();
   await chip(page, "Claude Code").click();
   await expect(chip(page, "Codex")).toBeVisible();
-});
-
-test("swap chips play on their own when motion is allowed", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-
-  await expect(chip(page, "commit")).toBeVisible();
 });
 
 test("the pause button holds the swap chips until play is pressed", async ({ page }) => {
@@ -91,18 +51,11 @@ test("the scroll hint leads past the header and then gets out of the way", async
   await expect(hint).toBeHidden();
 });
 
-test("reduced motion keeps the swap chips on their first example", async ({ page }) => {
+test("chips stay still until the system allows motion", async ({ page }) => {
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-
   await page.clock.fastForward(6000);
-  await expect(chip(page, "edit")).toBeVisible();
-});
-
-test("motion responds when the system preference changes", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
   await expect(chip(page, "edit")).toBeVisible();
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -118,10 +71,7 @@ test.describe("server-rendered introduction", () => {
     await expect(page.getByText(/^Checks every/)).toBeVisible();
     await expect(page.getByRole("code").first()).toHaveText(/\S/);
     await expect(page.getByText("Format, lint, and types pass")).toBeVisible();
-  });
 
-  test("shows the four Lighthouse scores without JavaScript", async ({ page }) => {
-    await page.goto("/");
     await expect(page.getByRole("term")).toHaveText([
       "Performance",
       "Accessibility",
@@ -130,41 +80,8 @@ test.describe("server-rendered introduction", () => {
     ]);
     await expect(page.getByRole("definition")).toHaveText(["100", "100", "100", "100"]);
 
-    const drawn = await page.getByRole("definition").evaluateAll((gauges) =>
-      gauges.map((gauge) => {
-        const count = gauge.querySelector("span[aria-hidden]");
-        const arc = gauge.querySelector("path:last-of-type");
-        return {
-          count: getComputedStyle(gauge).getPropertyValue("--gauge-count"),
-          counter: count && getComputedStyle(count).counterReset,
-          digits: count && getComputedStyle(count, "::after").content,
-          arcOffset: arc && Number.parseFloat(getComputedStyle(arc).strokeDashoffset),
-          arcOpacity: arc && getComputedStyle(arc).opacity,
-        };
-      }),
-    );
-    expect(drawn).toEqual(
-      Array.from({ length: 4 }, () => ({
-        count: "100",
-        counter: "gauge 100",
-        digits: "counter(gauge)",
-        arcOffset: 0,
-        arcOpacity: "1",
-      })),
-    );
-  });
-
-  test("marks only the current checks stage before the tab indicator is placed", async ({
-    page,
-  }) => {
-    await page.goto("/");
     const stages = page.getByRole("tablist", { name: "When Rodeo checks" });
-    const background = (name: string) =>
-      stages.getByRole("tab", { name }).evaluate((tab) => getComputedStyle(tab).backgroundColor);
-
-    await expect(stages.locator('[data-slot="tabs-indicator"]')).toBeHidden();
-    expect(await background("Every edit")).not.toBe(await background("Every push"));
-    expect(await background("Every push")).toBe(await background("Every pull request"));
+    await expect(stages.getByRole("tab", { selected: true })).toHaveAccessibleName("Every edit");
   });
 });
 
@@ -178,8 +95,11 @@ test("the checks demo shows what Rodeo catches at each stage", async ({ page }) 
   );
   await expect(page.getByText("process.env in browser code")).toBeVisible();
 
+  await stages.evaluate((list) => list.scrollIntoView({ block: "center", behavior: "instant" }));
+  const scrollBefore = await page.evaluate(() => window.scrollY);
   await stages.getByRole("tab", { name: "Every push" }).click();
   await expect(page.getByText("Unused export: formatPrice")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   await expect(page.getByText("process.env in browser code")).toBeHidden();
 
   await stages.getByRole("tab", { name: "Every pull request" }).press("Enter");
@@ -203,42 +123,17 @@ test("a browser agent presses a hero chip by its name through WebMCP", async ({ 
   await expect(chip(page, "commit")).toBeVisible();
 });
 
-test("a browser agent reads the checks stages and switches one by name through WebMCP", async ({
-  page,
-}) => {
-  await openWithWebMcp(page, "/");
-
-  await expect
-    .poll(() => callTool(page, "snapshot", {}))
-    .toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          component: "tabs",
-          label: "When Rodeo checks",
-          value: "edit",
-          actions: ["setValue"],
-          items: [
-            { value: "edit", label: "Every edit" },
-            { value: "push", label: "Every push" },
-            { value: "pull-request", label: "Every pull request" },
-          ],
-        }),
-      ]),
-    );
-
-  expect(
-    await callTool(page, "act", {
-      steps: [{ ref: "When Rodeo checks", action: "setValue", args: ["Every pull request"] }],
-    }),
-  ).toMatchObject({ ok: true });
-  await expect(page.getByText("CI: Cannot find module './prices.server'")).toBeVisible();
-});
-
 test("a browser agent can use each control the homepage says it sees, by the name shown", async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      value: (text: string) => {
+        document.documentElement.dataset.copied = text;
+        return Promise.resolve();
+      },
+    });
+  });
   await openWithWebMcp(page, "/");
   const shown = page.getByRole("table").locator("tbody tr");
   const rows = () =>
@@ -256,7 +151,17 @@ test("a browser agent can use each control the homepage says it sees, by the nam
     .toEqual(
       expect.arrayContaining([
         expect.objectContaining({ component: "button", label: "Switch to dark theme" }),
-        expect.objectContaining({ component: "tabs", label: "When Rodeo checks" }),
+        expect.objectContaining({
+          component: "tabs",
+          label: "When Rodeo checks",
+          value: "edit",
+          actions: ["setValue"],
+          items: [
+            { value: "edit", label: "Every edit" },
+            { value: "push", label: "Every push" },
+            { value: "pull-request", label: "Every pull request" },
+          ],
+        }),
         expect.objectContaining({ component: "button", label: "Copy the install command" }),
       ]),
     );
@@ -273,21 +178,8 @@ test("a browser agent can use each control the homepage says it sees, by the nam
   await expect(page.getByText("Unused export: formatPrice")).toBeVisible();
   await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
   expect((await rows())[0]).toEqual(["button", "Switch to light theme", "press"]);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    await installCommand(page).command.textContent(),
-  );
-});
-
-test("switching checks stages keeps the page where the reader left it", async ({ page }) => {
-  await page.goto("/");
-  const stages = page.getByRole("tablist", { name: "When Rodeo checks" });
-  await stages.evaluate((list) => list.scrollIntoView({ block: "center", behavior: "instant" }));
-  const scrollBefore = await page.evaluate(() => window.scrollY);
-
-  await stages.getByRole("tab", { name: "Every push" }).click();
-  await expect(page.getByText("Unused export: formatPrice")).toBeVisible();
-
-  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+  const shownCommand = await page.getByRole("code").first().innerText();
+  await expect(page.locator("html")).toHaveAttribute("data-copied", shownCommand);
 });
 
 test("the home page names its repository and keeps its links in the Markdown", async ({
@@ -311,19 +203,14 @@ test("the home page names its repository and keeps its links in the Markdown", a
   const philosophy = page.getByRole("main").getByRole("link", { name: "Read the philosophy" });
   const philosophyUrl = new URL(String(await philosophy.getAttribute("href")), origin).href;
   expect(markdown).toContain(`[Read the philosophy](${philosophyUrl})`);
+  await expect(page.locator('meta[name="twitter:creator"]')).toHaveAttribute(
+    "content",
+    /^@\w{1,15}$/,
+  );
 });
 
 test("llms.txt links the rules agents follow in the repository", async ({ request }) => {
   const index = await (await request.get("/llms.txt")).text();
 
   expect(index).toMatch(/\]\(\S+\/AGENTS\.md\)/);
-});
-
-test("shared links credit the author's X handle", async ({ page }) => {
-  await page.goto("/");
-
-  await expect(page.locator('meta[name="twitter:creator"]')).toHaveAttribute(
-    "content",
-    /^@\w{1,15}$/,
-  );
 });

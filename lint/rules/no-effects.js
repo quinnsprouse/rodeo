@@ -16,7 +16,7 @@ export const noEffects = defineRule({
     },
     messages: {
       effect:
-        "{{hook}} is banned. Derive the value during render, do the work in the event handler that causes it, load data in a route loader, read browser state, a subscription, or a ticking timer through useSyncExternalStore, and do DOM work in a ref callback written as a plain function. See docs/agents/REACT_PATTERNS.md",
+        "{{hook}} is banned. Derive the value during render, do the work in the event handler that causes it, load data in a route loader, read browser state, a subscription, or a ticking timer through useSyncExternalStore, and do DOM work in a ref callback. Return a cleanup that undoes subscriptions or DOM work.",
     },
     schema: [],
   },

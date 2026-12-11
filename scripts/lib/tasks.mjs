@@ -5,16 +5,30 @@ import { ignoredDirectories } from "#tooling/project";
 const verificationInputs = ["**", ...ignoredDirectories.map((directory) => `!${directory}/**`)];
 
 export const tasks = {
-  "verify:fast": {
+  "verify:hooks": {
+    command: "vp test run .agents/hooks/",
+    cache: {
+      input: [...verificationInputs, "!src/**", "!e2e/**", "!public/**"],
+      env: ["VITE_*", "NODE_ENV"],
+    },
+  },
+  "verify:source": {
     command: [
       "node scripts/check-toolchain.mjs",
       "node scripts/generate-route-tree.mjs",
       "vp check",
-      "vp test run",
     ],
     cache: {
       input: verificationInputs,
       output: ["src/routeTree.gen.ts"],
+      env: ["VITE_*", "NODE_ENV"],
+    },
+  },
+  "verify:fast": {
+    command: "vp test run --exclude '.agents/hooks/**'",
+    dependsOn: ["verify:source", "verify:hooks"],
+    cache: {
+      input: verificationInputs,
       env: ["VITE_*", "NODE_ENV"],
     },
   },

@@ -18,7 +18,7 @@ const iconRenderer: ImportPath = {
   name: "@hugeicons/react",
   allowTypeImports: true,
   message:
-    "Draw icons with Icon from @/components/icon, which gives them the theme's stroke width: <Icon icon={CheckIcon} />. See docs/agents/UI_MOTION.md",
+    "Draw icons with Icon from @/components/icon, which gives them the theme's stroke width: <Icon icon={CheckIcon} />.",
 };
 
 const sharedRestrictions = {
@@ -53,37 +53,36 @@ const sharedRestrictions = {
         "@tabler/icons-react",
       ],
       message:
-        "Import icons from @hugeicons/core-free-icons and draw them with Icon from @/components/icon. See docs/agents/UI_MOTION.md",
+        "Import icons from @hugeicons/core-free-icons and draw them with Icon from @/components/icon.",
     },
     {
       group: ["@base-ui/react", "@base-ui/react/*"],
       message:
-        "This app's components are UI SDK, which lets a browser agent operate them. In src/components/ui, import the parts from @ui-sdk/react/<component> and read node_modules/@ui-sdk/react/docs/components/<component>.md for their names, then uninstall @base-ui/react. shadcn add writes this import, so change it in each file the CLI adds. See docs/agents/UI_MOTION.md",
+        "This app's components are UI SDK, which lets a browser agent operate them. In src/components/ui, import the parts from @ui-sdk/react/<component> and read node_modules/@ui-sdk/react/docs/components/<component>.md for their names, then uninstall @base-ui/react. shadcn add writes this import, so change it in each file the CLI adds.",
     },
     {
       group: ["framer-motion"],
       message:
-        "framer-motion is the legacy name of the motion package. Import m components from motion/react-m, hooks and AnimatePresence from motion/react, and animate from motion/mini. See docs/agents/UI_MOTION.md",
+        "framer-motion is the legacy name of the motion package. Import m components from motion/react-m, hooks and AnimatePresence from motion/react, and animate from motion/mini.",
     },
     {
       group: ["react-loading-skeleton", "react-content-loader"],
       message:
-        "Loading skeletons come from skullet/react, which draws them from the real component so nothing moves when the data arrives. See docs/agents/UI_MOTION.md",
+        "Loading skeletons come from skullet/react, which draws them from the real component so nothing moves when the data arrives.",
     },
     {
       group: ["@number-flow/*", "number-flow", "react-countup", "calligraph"],
-      message:
-        "Animate text and numbers that change in place with TextMorph from torph/react. See docs/agents/UI_MOTION.md",
+      message: "Animate text and numbers that change in place with TextMorph from torph/react.",
     },
     {
       group: ["glimm/next"],
       message:
-        "glimm/next is the Next.js adapter, and this app uses TanStack Router. Import GlimmProvider and useGlimm from glimm/react and navigate inside sweep(). See docs/agents/UI_MOTION.md",
+        "glimm/next is the Next.js adapter, and this app uses TanStack Router. Import GlimmProvider and useGlimm from glimm/react and navigate inside sweep().",
     },
     {
       group: ["@/routes/**"],
       message:
-        "Route modules are entry points that only the router imports. Move the shared code into src/components, src/hooks, or src/lib.",
+        "Route modules are entry points that only the router imports. Move feature code to src/features/<name> or shared code to src/components, src/hooks, or src/lib.",
     },
   ],
 };
@@ -105,7 +104,7 @@ const nodeGlobals = ["process", "Buffer", "global", "__dirname", "__filename", "
   (name) => ({
     name,
     message:
-      "Node globals exist only on the server. Read them in a *.server.ts module and call it from a server function. Secrets come from process.env there, parsed with a Zod Mini schema. See docs/agents/TANSTACK_START.md",
+      "Node globals exist only on the server. Read them in a *.server.ts module and call it from a server function. Secrets come from process.env there, parsed with a Zod Mini schema.",
   }),
 );
 

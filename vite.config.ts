@@ -54,10 +54,6 @@ export default defineConfig({
       "dist",
       ".tanstack/",
       ".tanstack-start/",
-      // why: These files came from the Graphical registry, and reformatting them would bury a
-      // later download's real changes in whitespace.
-      "GUI.md",
-      "gui/",
     ],
   },
 
