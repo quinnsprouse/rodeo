@@ -41,6 +41,18 @@ The script checks for local changes it cannot preserve before it removes the sam
 
 Run `npm run check` during development and `npm run check:push` for a build and browser tests. CI also installs the staged template from scratch. See [package.json](package.json) for individual commands.
 
+### Check a change
+
+`npm run verify -- features theme` lists matching Playwright behaviors without a build. Use `npm run verify -- run theme` to exercise them on the built app, or replace `theme` with a file and line from the list. Omit the filter for the whole suite.
+
+- `npm run verify -- explore --seed 1248 --steps 12` varies keyboard navigation, viewport and media preferences on each route, including dynamic routes with an `examplePath`. It also runs interactions explicitly tagged `@explore`. Replay a failure with the printed seed and step count.
+- `npm run verify -- perf --save before` saves first-load measurements and full-page screenshots with reduced motion. Repeat with `--save after`, then run `npm run verify -- compare before after`. Timings and layout shift counts are single local observations. Repeat a surprising result. The existing asset budgets still apply.
+- `run` and `explore` also accept `--save` to keep screenshots of open pages and traces for failures. Give `npm run verify -- review before after` runs in chronological order to find recurring failures, traces and rerun commands. Each name creates a fresh directory under `.scratch/verify/`. For separate worktrees, copy the run directories into the same `.scratch/verify/` before comparing. Keep these local since traces and images can contain app data.
+
+### Compare agent trials
+
+Give each agent the same task and keep the acceptance tests fixed. Save each result with `npm run verify -- run theme --save trialA`, optionally recording observed effort with `--minutes`, `--tokens` and `--interventions`. Repeat with another name. `npm run verify -- evaluate trialA trialB` checks that test sources, selected behaviors and exploration settings match, then shuffles the scorecards and their screenshots. Review them before opening `key.json`. Scores describe those runs only.
+
 ## Deploy
 
 Set `VITE_APP_URL` to the public origin before building.

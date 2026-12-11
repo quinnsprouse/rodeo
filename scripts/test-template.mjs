@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "node-html-parser";
 
-import { addTheExampleFeature, holdTheExampleFeature } from "#tooling/example-feature";
+import { holdTheExampleFeature, proveExampleFeature } from "#tooling/example-feature";
 import { hermeticGitEnv } from "#tooling/git-env";
 import { reservePort, startBuiltServer } from "#tooling/server";
 
@@ -325,8 +325,7 @@ try {
     const exampleFeature = holdTheExampleFeature(appRoot, artifactRoot);
     await proveTheStarterWithoutTheDemo();
     startPhase("with an example feature");
-    addTheExampleFeature(appRoot, exampleFeature);
-    runNpm(["run", "check:push"]);
+    proveExampleFeature(appRoot, exampleFeature, runNpm);
   }
 
   succeeded = true;

@@ -32,29 +32,37 @@ async function openWithClockStopped(page: Page) {
   await page.goto("/");
 }
 
-test("a focused chip holds its label after the pointer leaves", async ({ page }) => {
-  await openWithClockStopped(page);
-  await chip(page, "edit").click();
-  await page.getByRole("heading", { level: 1 }).hover();
-  await page.clock.runFor(6000);
-  await expect(chip(page, "commit")).toBeFocused();
+test(
+  "a focused chip holds its label after the pointer leaves",
+  { tag: "@explore" },
+  async ({ page }) => {
+    await openWithClockStopped(page);
+    await chip(page, "edit").click();
+    await page.getByRole("heading", { level: 1 }).hover();
+    await page.clock.runFor(6000);
+    await expect(chip(page, "commit")).toBeFocused();
 
-  await chip(page, "Copy the install command").focus();
-  await page.clock.runFor(6000);
-  await expect(chip(page, "push")).toBeVisible();
-});
+    await chip(page, "Copy the install command").focus();
+    await page.clock.runFor(6000);
+    await expect(chip(page, "push")).toBeVisible();
+  },
+);
 
-test("a hovered chip holds its label after focus moves away", async ({ page }) => {
-  await openWithClockStopped(page);
-  await chip(page, "edit").click();
-  await chip(page, "Copy the install command").focus();
-  await page.clock.runFor(6000);
-  await expect(chip(page, "commit")).toBeVisible();
+test(
+  "a hovered chip holds its label after focus moves away",
+  { tag: "@explore" },
+  async ({ page }) => {
+    await openWithClockStopped(page);
+    await chip(page, "edit").click();
+    await chip(page, "Copy the install command").focus();
+    await page.clock.runFor(6000);
+    await expect(chip(page, "commit")).toBeVisible();
 
-  await page.getByRole("heading", { level: 1 }).hover();
-  await page.clock.runFor(6000);
-  await expect(chip(page, "push")).toBeVisible();
-});
+    await page.getByRole("heading", { level: 1 }).hover();
+    await page.clock.runFor(6000);
+    await expect(chip(page, "push")).toBeVisible();
+  },
+);
 
 test("the pause button holds the swap chips until play is pressed", async ({ page }) => {
   await openWithClockStopped(page);

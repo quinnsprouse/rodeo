@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { baseURL, host, port, serverEnv } from "./e2e/environment";
+import { baseURL, evidence, host, port, serverEnv } from "./e2e/environment";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,6 +14,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
+    screenshot: evidence === "run" || evidence === "explore" ? "on" : "off",
   },
   projects: [
     {

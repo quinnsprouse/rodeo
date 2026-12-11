@@ -12,6 +12,7 @@
     "preview": "vp preview",
     "start": "node .output/server/index.mjs",
     "capture": "scripts/capture",
+    "verify": "node scripts/verify.mjs",
     "fonts": "node scripts/fonts/generate.mjs",
     "prepare": "node scripts/setup.mjs",
     "setup": "node scripts/setup.mjs",
