@@ -119,6 +119,9 @@ describe("scripts/capture arguments", () => {
     { args: ["/", "--frames", "--video"], reason: "Use --frames" },
     { args: ["/", "--view", "nothing"], reason: "--view takes" },
     { args: ["/", "--grid", "0"], reason: "--grid takes" },
+    { args: ["/", "--viewport", "constructor"], reason: "--viewport takes" },
+    { args: ["/", "--origin", "file:///tmp"], reason: "--origin takes" },
+    { args: ["/", "--expect", "--json"], reason: "--expect needs a value" },
     { args: ["/", "--name", "../escape"], reason: "--name takes letters" },
     { args: ["/", "--shot", "../escape"], reason: "--shot takes letters" },
   ])("rejects $args and says why", ({ args, reason }) => {

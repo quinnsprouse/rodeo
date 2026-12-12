@@ -116,11 +116,11 @@ async function captured(options) {
   }
 }
 
-function outcome({ command, error, request }) {
+function outcome({ command, error, request }, json) {
   if (command === "help") return { status: 200, text: usage };
   if (command === "stop") return { status: 200, text: "stopped" };
   if (command === "ping" || command === "warm") return { status: 200, text: "ready" };
-  if (error !== undefined) return { status: 400, text: usageError(error) };
+  if (error !== undefined) return { status: 400, text: usageError(error, json) };
   return captured(request);
 }
 
@@ -133,8 +133,9 @@ async function respond(body, request, response) {
     await shutdown();
     return;
   }
-  const parsed = parseCapture(body.split(argumentSeparator).filter((argument) => argument !== ""));
-  const { status, text } = await outcome(parsed);
+  const args = body.split(argumentSeparator).filter((argument) => argument !== "");
+  const parsed = parseCapture(args);
+  const { status, text } = await outcome(parsed, args.includes("--json"));
   response.writeHead(status, { "content-type": "text/plain; charset=utf-8" }).end(`${text}\n`);
   if (parsed.command === "stop") await shutdown();
 }

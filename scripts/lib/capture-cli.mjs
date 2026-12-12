@@ -56,14 +56,17 @@ ${viewUsage}
 
 Selectors are Playwright selectors: css, text=Copy, role=button[name="Copy"].`;
 
-export function usageError(problem) {
+export function usageError(problem, json = false) {
+  if (json) return JSON.stringify({ ok: false, error: problem });
   return `${problem}\nRun scripts/capture --help for the options.`;
 }
 
 function viewportNamed(name) {
-  const preset = viewportPresets[name];
+  const preset = Object.hasOwn(viewportPresets, name) ? viewportPresets[name] : undefined;
   const [width, height] = preset ?? (/^\d+x\d+$/.test(name) ? name.split("x").map(Number) : []);
-  return width > 0 && height > 0 ? { name, width, height } : undefined;
+  return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0
+    ? { name, width, height }
+    : undefined;
 }
 
 function setViewports(request, value) {
@@ -92,7 +95,10 @@ function setDpr(request, value) {
 
 function setOrigin(request, value) {
   if (!URL.canParse(value)) return `--origin takes a URL, but got "${value}".`;
-  request.origin = new URL(value).origin;
+  const url = new URL(value);
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    return "--origin takes a URL with http or https.";
+  request.origin = url.origin;
   return undefined;
 }
 
@@ -196,6 +202,12 @@ function applyArgument(request, argument, rest) {
   const optional =
     Object.hasOwn(defaults, argument) &&
     (!rest.length || rest[0].startsWith("--") || rest[0].startsWith("/"));
+  if (
+    !optional &&
+    rest[0]?.startsWith("--") &&
+    (Object.hasOwn(options, rest[0]) || Object.hasOwn(flags, rest[0]))
+  )
+    return argument + " needs a value.";
   const value = optional ? defaults[argument] : rest.shift();
   return value === undefined ? `${argument} needs a value.` : options[argument](request, value);
 }

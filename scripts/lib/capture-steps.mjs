@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 
 import { firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
 import { inspect } from "#tooling/capture-inspect";
-import { describeTarget, suggest, targets } from "#tooling/capture-targets";
+import { describeTarget, suggest, listTargets } from "#tooling/capture-targets";
 
 const stepTimeout = 2000;
 const waitTimeout = 10_000;
@@ -233,8 +233,8 @@ async function readTree(run) {
   const scope = request.of ?? "body";
   const root = await shown(run, scope);
   if (request.targets) {
-    const items = targets(await pace.during(() => root.ariaSnapshotJSON({ timeout: stepTimeout })));
-    run.add("targets", items, items.map(describeTarget));
+    const tree = await pace.during(() => root.ariaSnapshotJSON({ timeout: stepTimeout }));
+    await listTargets(run, scope, tree);
   }
   if (request.snapshot) return pace.during(() => root.ariaSnapshot({ timeout: stepTimeout }));
   return undefined;
@@ -261,8 +261,8 @@ async function failed(run, error) {
     if (request.snapshot)
       result.snapshot = await element.ariaSnapshot({ timeout: 700 }).catch(() => undefined);
     if (request.targets) {
-      const items = targets(await element.ariaSnapshotJSON({ timeout: 700 }).catch(() => []));
-      run.add("targets", items, items.map(describeTarget));
+      const tree = await element.ariaSnapshotJSON({ timeout: 700 }).catch(() => []);
+      await listTargets(run, scope, tree);
     }
   }
   return result;

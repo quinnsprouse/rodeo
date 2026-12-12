@@ -190,6 +190,25 @@ test.describe("capture reviews", () => {
     expect(stdout).toContain('desktop light: eval "1280"');
   });
 
+  test("keeps scoped target selectors unique on the whole page", async () => {
+    const { stdout } = await captureWith(
+      "/",
+      "--eval",
+      `document.body.innerHTML='<div id="edit"><button>Save</button></div><button>Save</button>';document.querySelector("#edit button").focus()`,
+      "--of",
+      "#edit",
+      "--targets",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [
+        { targets: [{ selector: '#edit >> role=button[name="Save"s]', state: { focused: true } }] },
+      ],
+    });
+  });
+
   test("replays all saved checkpoints after a restart and writes a test only once", async () => {
     const toggle = 'button[aria-label^="Switch to"]';
     const from = 'role=button[name="Switch to dark theme"s]';

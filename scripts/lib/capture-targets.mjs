@@ -50,7 +50,7 @@ function collect(tree, parents, result) {
   }
 }
 
-export function targets(tree) {
+function targets(tree) {
   const items = [];
   collect(tree, [], items);
   const groups = Map.groupBy(items, (item) => item.selector);
@@ -71,8 +71,48 @@ export function describeTarget({ selector, state, matches }) {
   const attributes = Object.entries(state).map(([key, value]) =>
     value === true ? "[" + key + "]" : "[" + key + "=" + value + "]",
   );
-  if (matches) attributes.push("(" + matches + " matches)");
+  if (matches !== undefined) attributes.push("(" + matches + " matches)");
   return [selector, ...attributes].join(" ");
+}
+
+function status(page, selector) {
+  return page
+    .locator(selector)
+    .evaluateAll((nodes) => ({
+      count: nodes.length,
+      focused: nodes.length === 1 && nodes[0].matches(":focus"),
+    }))
+    .catch(() => ({ count: 0 }));
+}
+
+async function verified(page, item, scope) {
+  const global = await status(page, item.selector);
+  let result = global;
+  if (global.count !== 1 && scope && scope !== "body") {
+    const scoped = scope + " >> " + item.selector;
+    const within = await status(page, scoped);
+    if (within.count) {
+      item.selector = scoped;
+      result = within;
+    } else if ((await page.locator(scope).and(page.locator(item.selector)).count()) === 1) {
+      const root = await status(page, scope);
+      if (root.count === 1) {
+        item.selector = scope;
+        result = root;
+      }
+    }
+  }
+  if (result.focused) item.state.focused = true;
+  if (result.count === 1) delete item.matches;
+  else item.matches = result.count;
+  return item;
+}
+
+export async function listTargets(run, scope, tree) {
+  const items = await Promise.all(targets(tree).map((item) => verified(run.page, item, scope)));
+  const lines = items.slice(0, 40).map(describeTarget);
+  if (items.length > 40) lines.push("+" + (items.length - 40) + " more · use --of or --json");
+  run.add("targets", items, lines);
 }
 
 function words(text) {
@@ -103,27 +143,33 @@ function score(query, name) {
   );
 }
 
-function match(query, tree) {
+function match(query, items) {
   const role = /role=([a-z]+)/.exec(query)?.[1];
   const name =
     /name="(.*?)"/.exec(query)?.[1] ??
     /name=\/\^?(.*?)\//.exec(query)?.[1] ??
     query.replace(/^text=/, "");
-  return targets(tree)
-    .filter((item) => item.name && !item.matches && (!role || item.role === role))
+  return items
+    .filter((item) => item.name && (!role || item.role === role))
     .map((item) => ({ item, score: score(name, item.name) }))
     .filter((hit) => hit.score > 0.2)
     .toSorted((a, b) => b.score - a.score)
-    .slice(0, 3);
+    .slice(0, 6)
+    .map((hit) => hit.item);
 }
 
 export async function suggest(page, query) {
   const tree = await page.locator("body").ariaSnapshotJSON({ timeout: 700 });
+  const candidates = targets(tree).filter((item) => !item.matches && !item.state.disabled);
+  const failed = page.locator(query);
+  const ambiguous = (await failed.count().catch(() => 0)) > 1;
+  const hits = ambiguous ? candidates : match(query, candidates);
   const usable = await Promise.all(
-    match(query, tree).map(async ({ item }) => {
+    hits.map(async (item) => {
       const locator = page.locator(item.selector);
+      if (ambiguous && (await failed.and(locator).count()) !== 1) return undefined;
       return (await locator.count()) === 1 && (await locator.isVisible()) ? item : undefined;
     }),
   );
-  return usable.filter(Boolean);
+  return usable.filter(Boolean).slice(0, 3);
 }

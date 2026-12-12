@@ -123,7 +123,9 @@ test.describe("scripts/capture", () => {
     );
     expect(ambiguous).toMatchObject({
       code: 1,
-      stdout: expect.stringContaining("matches. Choose one element."),
+      stdout: expect.stringMatching(
+        /matches\. Choose one element\.[\s\S]*suggestions\n +role=button/,
+      ),
     });
     const missing = await captureWith("/", "--of", "#missing-crop").catch(
       (error: unknown) => error,
