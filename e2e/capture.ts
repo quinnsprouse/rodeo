@@ -13,10 +13,18 @@ const run = promisify(execFile);
 
 export function useCapture() {
   let state = "";
-  const captureWith = (...args: string[]) =>
-    run(capture, [...args, "--origin", baseURL], {
-      env: { ...process.env, CAPTURE_STATE: state },
-    });
+  async function captureWith(...args: string[]) {
+    try {
+      return await run(capture, [...args, "--origin", baseURL], {
+        env: { ...process.env, CAPTURE_STATE: state },
+      });
+    } catch (error) {
+      if (error instanceof Error && "stdout" in error && typeof error.stdout === "string") {
+        error.message += error.stdout;
+      }
+      throw error;
+    }
+  }
 
   test.beforeAll(() => {
     state = mkdtempSync(join(tmpdir(), "rodeo-capture-"));

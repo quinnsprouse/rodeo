@@ -108,6 +108,7 @@ test.describe("scripts/capture", () => {
     );
     expect(failure).toMatchObject({
       code: 1,
+      message: expect.stringContaining('"center":"hidden"'),
       stdout: expect.stringContaining('"center":"hidden"'),
     });
     expect(failure).not.toMatchObject({ stdout: expect.stringContaining('"suggestions"') });

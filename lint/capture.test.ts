@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { parseCapture, shotName } from "#tooling/capture-cli";
+import { PageStalled } from "#tooling/capture-clock";
 import { compare, evidence } from "#tooling/capture-diff";
 import { report, succeeded } from "#tooling/capture-report";
+import { simulatedPace } from "#tooling/capture-settle";
+import { interact } from "#tooling/capture-steps";
 
 const desktop = { name: "desktop", width: 1280, height: 800 };
 const mobile = { name: "mobile", width: 390, height: 844 };
@@ -151,6 +154,43 @@ describe("scripts/capture file names", () => {
     expect(shotName({ route: "/Docs/getting-started?tab=2", name: "after" }, mobile, "dark")).toBe(
       "docs-getting-started-mobile-dark-after",
     );
+  });
+});
+
+describe("capture timing", () => {
+  it("catches up on load and keeps steps on simulated time", async ({ onTestFinished }) => {
+    vi.useFakeTimers({ now: 5000, toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    let time = 2000;
+    const page = {
+      goto: () => Promise.resolve(),
+      evaluate: () => Promise.resolve({ started: true, time }),
+    };
+    const clock = {
+      startOver: () => undefined,
+      nextNavigation: () => Promise.resolve(),
+      advance(ms: number) {
+        time += ms;
+      },
+    };
+
+    const pace = simulatedPace({ page, clock });
+    await pace.load("/");
+    expect(time).toBe(6000);
+    vi.setSystemTime(20_000);
+    await pace.settle();
+    expect(time).toBe(7000);
+  });
+
+  it("stops at a stalled checkpoint so the page cannot be photographed again", async () => {
+    const run = {
+      request: { steps: [{ action: "shot", target: "before" }] },
+      progress: {},
+      pace: { shot: () => Promise.reject(new PageStalled("No frame.")) },
+    };
+    await expect(interact(run)).rejects.toThrow("step 1/1 --shot before: No frame.");
   });
 });
 

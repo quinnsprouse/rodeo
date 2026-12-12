@@ -24,6 +24,7 @@ const stillRendering =
   "The page did not settle. React was still rendering after 5 simulated seconds.";
 
 export function watchPage() {
+  const pageTime = Date.now;
   const roots = new Set();
   let changes = 0;
   const reactDevtools = "__REACT_DEVTOOLS_GLOBAL_HOOK__";
@@ -54,6 +55,7 @@ export function watchPage() {
       Array.isArray(route?.matches) &&
       (route.matches.length === 0 || route.isLoading || route.status === "pending");
     return {
+      time: pageTime(),
       started: Object.keys(document).some((key) => key.startsWith("__reactContainer$")),
       rendering: [...roots].some((root) => root.pendingLanes !== 0),
       loading: document.readyState !== "complete" || document.fonts.status === "loading",
@@ -178,6 +180,10 @@ export function simulatedPace({ page, clock }, { animates = false } = {}) {
     if (from === undefined) await still();
     const state = await caughtUp(from ?? (await read(page)), Date.now() + patience);
     if (!ready(state)) return state;
+    if (from === justCommitted) {
+      const loadingLag = Date.now() - state.time;
+      if (loadingLag > 0) await passed(loadingLag);
+    }
     await elapsedUntilStill(settleTime);
     const later = await read(page);
     settled = later;

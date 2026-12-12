@@ -55,6 +55,9 @@ async function attempt({ page }, flag, target, work, selector) {
   try {
     return await work();
   } catch (error) {
+    if (error instanceof PageStalled) {
+      throw new PageStalled(`${flag} ${target}: ${firstLine(error)}`, { cause: error });
+    }
     const reason =
       selector !== undefined && (await matchesNothing(page, selector))
         ? "no element matches this selector."
