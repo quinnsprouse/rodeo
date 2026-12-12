@@ -50,8 +50,8 @@ const sourceRules = [
 
 function brokenRule(filePath, projectRoot) {
   const { physical, logical } = checkoutPaths(filePath, projectRoot);
-  for (const { root, path } of physical) {
-    const hit = sourceRules.find((rule) => rule.test(path, root));
+  for (const { path } of physical) {
+    const hit = sourceRules.find((rule) => rule.test(path));
     if (hit) return hit;
   }
   const checkout = physical.at(-1);

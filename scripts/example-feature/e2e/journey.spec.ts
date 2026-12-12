@@ -4,8 +4,8 @@ import { parseEnv } from "node:util";
 
 import type { APIRequestContext, Request } from "@playwright/test";
 
+import { pageRoutes } from "./every-page";
 import { expect, test } from "./fixtures";
-import { pageRoutes } from "./helpers";
 import { callTool, openWithWebMcp } from "./web-mcp";
 
 const e2eEnv = parseEnv(readFileSync(new URL("../.env.e2e", import.meta.url), "utf8"));

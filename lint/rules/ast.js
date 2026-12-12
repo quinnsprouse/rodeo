@@ -26,3 +26,12 @@ export function calleeName(callee) {
   }
   return null;
 }
+
+export function keyName(key) {
+  if (key.type === "Identifier") return key.name;
+  return key.type === "Literal" ? key.value : null;
+}
+
+export function namedImport(specifier) {
+  return specifier.type === "ImportSpecifier" ? keyName(specifier.imported) : null;
+}

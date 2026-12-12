@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { structuredData } from "./helpers";
+import { structuredData } from "./structured-data";
 
 function hiddenText(figures: Locator) {
   return figures.evaluateAll((elements) =>

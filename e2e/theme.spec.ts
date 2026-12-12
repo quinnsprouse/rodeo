@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { brightness, chromePaintedBackground, pageColors } from "./helpers";
+import { brightness, chromePaintedBackground, pageColors } from "./page-colors";
 
 async function changeSystemScheme(page: Page, colorScheme: "light" | "dark") {
   const listener = await page.evaluateHandle((query) => {

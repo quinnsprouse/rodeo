@@ -1,5 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
+import { keyName } from "./ast.js";
+
 const testApis = new Set(["expect", "test", "testInfo"]);
 
 function rootName(node) {
@@ -8,11 +10,6 @@ function rootName(node) {
     current = current.type === "MemberExpression" ? current.object : current.callee;
   }
   return current.type === "Identifier" ? current.name : null;
-}
-
-function keyName(key) {
-  if (key.type === "Identifier") return key.name;
-  return key.type === "Literal" ? key.value : null;
 }
 
 function namesTimeout(property) {

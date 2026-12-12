@@ -116,7 +116,7 @@ export async function listTargets(run, scope, tree) {
 }
 
 function words(text) {
-  return new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  return new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu));
 }
 
 function pairs(text) {

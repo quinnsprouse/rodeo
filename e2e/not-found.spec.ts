@@ -1,6 +1,6 @@
+import { axeViolations } from "./accessibility";
 import { appOrigin } from "./environment";
 import { expect, notFoundResponse, test } from "./fixtures";
-import { axeViolations } from "./helpers";
 
 test.use({ expectedBrowserErrors: [notFoundResponse] });
 

@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 
+import { isNumericTarget, isTimedWait } from "#tooling/capture-cli";
 import { firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
 import { inspect } from "#tooling/capture-inspect";
 import { describeTarget, suggest, listTargets } from "#tooling/capture-targets";
@@ -37,10 +38,6 @@ function scrollToOffset(top) {
 
 function scrollToNode(node) {
   node.scrollIntoView({ block: "start", behavior: "instant" });
-}
-
-function isCount(target) {
-  return /^\d+$/.test(target);
 }
 
 async function matchesNothing(page, selector) {
@@ -122,7 +119,7 @@ async function save({ cdp }, file, { beyondViewport, clip }) {
 export async function shoot(run, file) {
   const area = await areaOf(run);
   const take = () => save(run, file, area);
-  await (area.beyondViewport ? run.pace.snap(take) : run.pace.shot(take));
+  await (area.beyondViewport ? take() : run.pace.shot(take));
   return area.clip;
 }
 
@@ -177,14 +174,14 @@ async function onPage(run, work, element) {
 
 const steps = {
   "scroll-to": (run, target) =>
-    isCount(target)
+    isNumericTarget(target)
       ? onPage(run, () => run.page.evaluate(scrollToOffset, Number(target)))
       : act(run, "scroll-to", target),
   click: (run, target) => act(run, "click", target),
   hover: (run, target) => act(run, "hover", target),
   press: (run, key) => onPage(run, () => run.page.keyboard.press(key)),
   wait: (run, target) =>
-    isCount(target) ? run.pace.wait(Number(target)) : shown(run, target, waitTimeout),
+    isNumericTarget(target) ? run.pace.wait(Number(target)) : shown(run, target, waitTimeout),
   expect: async (run, target) => {
     const element = run.page.locator(target);
     await run.pace.waitFor(element, waitTimeout);
@@ -194,16 +191,12 @@ const steps = {
 
 const takesNoSelector = new Set(["press", "shot"]);
 
-function isTimedWait(step) {
-  return step?.action === "wait" && isCount(step.target);
-}
-
 // why: A step is followed by a simulated second for the page to settle. A timed wait right
 // after a step takes that second's place, so the wait counts from the step and a short one can
 // show an animation part of the way through.
 function runStep(run, { action, target }, next, index) {
   run.progress.doing = `running --${action} ${target}`;
-  const selector = takesNoSelector.has(action) || isCount(target) ? undefined : target;
+  const selector = takesNoSelector.has(action) || isNumericTarget(target) ? undefined : target;
   const settle = isTimedWait(next) ? () => Promise.resolve() : () => run.pace.settle();
   const step = () => steps[action]({ ...run, settle, index }, target);
   return attempt(
