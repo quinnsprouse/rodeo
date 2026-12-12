@@ -124,7 +124,10 @@ async function fit(tab, variant) {
 // why: A parked tab's simulated clock stands still, so it falls behind the real one. The page
 // would then read a time in the past and render dates that the server did not.
 async function wake(tab) {
-  await tab.cdp.send("Page.setWebLifecycleState", { state: "active" });
+  await Promise.all([
+    tab.cdp.send("Page.setWebLifecycleState", { state: "active" }),
+    tab.context.clearCookies(),
+  ]);
   const behind = Date.now() - (await tab.page.evaluate(quiet, false));
   if (behind > 0) await tab.clock.skip(behind);
   return tab;
@@ -140,6 +143,12 @@ async function parkedFor(pool, shape, waits = true) {
   return takeParked(pool.idle, shape);
 }
 
+function disposable(request) {
+  return ["video", "frames", "diagnose", "save", "test", "keyboard", "responsive"].some(
+    (key) => request[key],
+  );
+}
+
 async function open(browser, dpr) {
   const context = await browser.newContext({ deviceScaleFactor: dpr });
   await context.addInitScript(watchPage);
@@ -152,16 +161,16 @@ export function createCapturer({ browser, outputDirectory }) {
   function poolFor(dpr) {
     const existing = pools.get(dpr);
     if (existing !== undefined) return existing;
-    const pool = { context: open(browser, dpr), idle: [], returning: new Set() };
+    const pool = { idle: [], returning: new Set() };
     pools.set(dpr, pool);
     return pool;
   }
 
   async function newTab(dpr) {
-    const context = await poolFor(dpr).context;
+    const context = await open(browser, dpr);
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
-    const tab = { page, cdp, errors: [], notes: [], network: watchNetwork(page) };
+    const tab = { context, page, cdp, errors: [], notes: [], network: watchNetwork(page) };
     tab.clock = createClock(cdp, tab.network, (note) => tab.notes.push(note));
     await cdp.send("Page.enable");
     cdp.on("Page.frameNavigated", ({ frame }) => {
@@ -172,10 +181,9 @@ export function createCapturer({ browser, outputDirectory }) {
   }
 
   async function checkOut(dpr, variant) {
-    const parked =
-      variant.request.video || variant.request.frames || variant.request.diagnose
-        ? undefined
-        : await parkedFor(poolFor(dpr), shapeOf(variant));
+    const parked = disposable(variant.request)
+      ? undefined
+      : await parkedFor(poolFor(dpr), shapeOf(variant));
     return parked === undefined ? newTab(dpr) : awake(dpr, parked);
   }
 
@@ -183,7 +191,7 @@ export function createCapturer({ browser, outputDirectory }) {
   // may not answer. A tab that does not wake in time is replaced.
   async function awake(dpr, parked) {
     if (await within(wakeLimit, wake(parked)).catch(() => false)) return parked;
-    void parked.page.close().catch(loggedAs("Closing a tab that did not wake"));
+    void parked.context.close().catch(loggedAs("Closing a tab that did not wake"));
     return newTab(dpr);
   }
 
@@ -195,19 +203,19 @@ export function createCapturer({ browser, outputDirectory }) {
       if (reloads !== undefined) await simulatedPace(tab).load(reloads);
       const pageTime = await tab.page.evaluate(quiet, true);
       if (pageTime - Date.now() > clockLeadLimit) {
-        await tab.page.close();
+        await tab.context.close();
         return;
       }
       await tab.cdp.send("Page.setWebLifecycleState", { state: "frozen" });
       poolFor(dpr).idle.push(tab);
     } catch {
-      await tab.page.close().catch(() => undefined);
+      await tab.context.close().catch(() => undefined);
     }
   }
 
   async function checkedIn(dpr, tab, reloads) {
     if (await within(checkInLimit, checkIn(dpr, tab, reloads))) return;
-    await tab.page.close().catch(() => undefined);
+    await tab.context.close().catch(() => undefined);
   }
 
   function giveBack(dpr, tab, reloads) {
@@ -295,17 +303,17 @@ export function createCapturer({ browser, outputDirectory }) {
     tab.network.forget();
     try {
       const finished = await outcome(tab, variant, files, add);
-      reusable = finished.reusable && !request.video && !request.frames;
+      reusable = finished.reusable;
       return { label, files, ...finished.result, sections, ...data, ...reported() };
     } catch (error) {
       reusable = !(error instanceof PageStalled);
-      if (!reusable && retries > 0 && !request.steps.length)
+      if (!reusable && retries > 0 && !request.steps.length && request.evaluate === undefined)
         return await captureVariant(variant, retries - 1);
-      return { label, files, failure: firstLine(error), ...reported() };
+      return { label, files, failure: firstLine(error), sections, ...data, ...reported() };
     } finally {
-      if (reusable && !request.diagnose && !request.responsive && !request.keyboard)
+      if (reusable && !disposable(request))
         giveBack(request.dpr, tab, clipped ? origin + request.route : undefined);
-      else void tab.page.close().catch(loggedAs("Closing a tab that stalled"));
+      else void tab.context.close().catch(loggedAs("Closing a capture context"));
     }
   }
 
@@ -325,8 +333,6 @@ export function createCapturer({ browser, outputDirectory }) {
     },
 
     async capture(request, origin) {
-      const context = await poolFor(request.dpr).context;
-      await context.clearCookies();
       return Promise.all(
         request.viewports.flatMap((viewport) =>
           request.schemes.map((scheme) => captureVariant({ origin, request, viewport, scheme })),

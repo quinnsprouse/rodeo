@@ -178,6 +178,18 @@ test.describe("capture reviews", () => {
     });
   });
 
+  test("keeps the storage of parallel viewports independent", async () => {
+    const { stdout } = await captureWith(
+      "/",
+      "--viewport",
+      "mobile,desktop",
+      "--eval",
+      '(async()=>{localStorage.setItem("width",String(innerWidth));await new Promise(done=>setTimeout(done,200));return localStorage.getItem("width")})()',
+    );
+    expect(stdout).toContain('mobile light: eval "390"');
+    expect(stdout).toContain('desktop light: eval "1280"');
+  });
+
   test("replays all saved checkpoints after a restart and writes a test only once", async () => {
     const toggle = 'button[aria-label^="Switch to"]';
     const from = 'role=button[name="Switch to dark theme"s]';
