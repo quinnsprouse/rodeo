@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { shotName } from "#tooling/capture-cli";
 import { createClock, firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
 import { diagnose } from "#tooling/capture-diagnostics";
+import { motion } from "#tooling/capture-frames";
 import { keyboard } from "#tooling/capture-keyboard";
 import { layout } from "#tooling/capture-layout";
 import { responsive } from "#tooling/capture-responsive";
@@ -172,7 +173,7 @@ export function createCapturer({ browser, outputDirectory }) {
 
   async function checkOut(dpr, variant) {
     const parked =
-      variant.request.video || variant.request.diagnose
+      variant.request.video || variant.request.frames || variant.request.diagnose
         ? undefined
         : await parkedFor(poolFor(dpr), shapeOf(variant));
     return parked === undefined ? newTab(dpr) : awake(dpr, parked);
@@ -220,7 +221,10 @@ export function createCapturer({ browser, outputDirectory }) {
     const { page, cdp } = tab;
     const base = join(outputDirectory, shotName(request, viewport, scheme));
     const video = `${base}.webm`;
-    const pace = request.video ? realPace(page) : simulatedPace(tab, { animates: request.motion });
+    const pace =
+      request.video || request.frames
+        ? realPace(page)
+        : simulatedPace(tab, { animates: request.motion });
     const run = {
       page,
       cdp,
@@ -240,13 +244,17 @@ export function createCapturer({ browser, outputDirectory }) {
     progress.doing = "starting the video";
     if (request.video) await page.screencast.start({ path: video, size: sizeOf(viewport) });
     progress.doing = "loading the page";
-    const unsettled = await loadedAfresh(tab, pace, origin + request.route);
+    if (request.frames) run.motion = motion(run);
+    const load = () => loadedAfresh(tab, pace, origin + request.route);
+    const unsettled = await (run.motion ? run.motion.during(-1, load) : load());
     if (unsettled !== undefined) tab.errors.push(unsettled);
     const result = request.video ? await recorded(run, video) : await interact(run);
+    await run.motion?.stop(result.failure);
     progress.doing = "taking the screenshot";
     await finish(run, result);
     if (request.save) result.checkpoints = run.checkpoints;
     await reportDiagnostics?.(unsettled);
+    if (!result.failure) await run.motion?.show();
     if (!result.failure && request.layout) {
       progress.doing = "measuring layout";
       await layout(run);
@@ -287,7 +295,7 @@ export function createCapturer({ browser, outputDirectory }) {
     tab.network.forget();
     try {
       const finished = await outcome(tab, variant, files, add);
-      reusable = finished.reusable && !request.video;
+      reusable = finished.reusable && !request.video && !request.frames;
       return { label, files, ...finished.result, sections, ...data, ...reported() };
     } catch (error) {
       reusable = !(error instanceof PageStalled);

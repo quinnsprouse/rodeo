@@ -193,6 +193,56 @@ test.describe("scripts/capture", () => {
     );
   });
 
+  test("samples the last action once and labels the painted frames", async ({ page }) => {
+    const { stdout } = await captureWith(
+      "/",
+      "--of",
+      'button[aria-label^="Switch to"]',
+      "--click",
+      'role=button[name="Switch to dark theme"]',
+      "--expect",
+      'role=button[name="Switch to light theme"]',
+      "--frames",
+      "0,200,650",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [
+        {
+          frames: {
+            action: "click",
+            cropped: true,
+            timings: [
+              { requestedMs: 0, frameMs: expect.any(Number) },
+              { requestedMs: 200, frameMs: expect.any(Number) },
+              { requestedMs: 650, frameMs: expect.any(Number) },
+            ],
+          },
+        },
+      ],
+    });
+    const sheet = readFileSync(artifact("home-desktop-light.frames.png"));
+    const changed = await page.evaluate(async (base64) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + base64;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas is unavailable.");
+      ctx.drawImage(image, 0, 0);
+      const sample = (column: number) =>
+        ctx.getImageData(Math.round(((column + 0.5) * image.width) / 3) - 10, 20, 20, 20).data;
+      const before = sample(0);
+      const after = sample(2);
+      return before.some((value, index) => value !== after[index]);
+    }, sheet.toString("base64"));
+    expect(changed).toBe(true);
+  });
+
   test("records a video with a shot before the step, and lists the page's elements", async ({
     page,
   }) => {

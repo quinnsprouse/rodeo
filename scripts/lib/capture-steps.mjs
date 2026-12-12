@@ -163,12 +163,12 @@ const onElement = {
 
 async function act(run, action, selector) {
   const element = await shown(run, selector);
-  await run.pace.during(() => onElement[action](element));
-  await run.settle();
+  await onPage(run, () => onElement[action](element), element);
 }
 
-async function onPage(run, work) {
-  await run.pace.during(work);
+async function onPage(run, work, element) {
+  if (run.motion) await run.motion.during(run.index, work, element);
+  else await run.pace.during(work);
   await run.settle();
 }
 
@@ -202,7 +202,7 @@ function runStep(run, { action, target }, next, index) {
   run.progress.doing = `running --${action} ${target}`;
   const selector = takesNoSelector.has(action) || isCount(target) ? undefined : target;
   const settle = isTimedWait(next) ? () => Promise.resolve() : () => run.pace.settle();
-  const step = () => steps[action]({ ...run, settle }, target);
+  const step = () => steps[action]({ ...run, settle, index }, target);
   return attempt(
     run,
     `step ${index + 1}/${run.request.steps.length} --${action}`,

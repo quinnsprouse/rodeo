@@ -3,6 +3,8 @@ export const viewUsage = [
   "  --rows <css>          peers inside --of, defaults to direct children",
   "  --target <css>        anchor inside each row, or :scope for the row itself",
   "  --view <list>         annotated copies with guides, boxes, spacing, grid, or all",
+  "  --frames [ms,...]     contact sheet at 0,80,160,240,360,600 ms or chosen times",
+  "                        after the last action, or first paint if there is no action",
   "  --keyboard [limit]    follow actual Tab stops, flag unseen controls and check for",
   "                        visible focus styles (80 presses by default, up to 250)",
   "  --responsive [a:b]    scan every CSS width from a to b (320:768 by default) for",
@@ -43,16 +45,37 @@ function keyboard(request, value) {
   return undefined;
 }
 
+function frames(request, value) {
+  const times = value.split(",").map(Number);
+  if (
+    !/^\d+(,\d+)+$/.test(value) ||
+    times.length > 12 ||
+    times.at(-1) > 5000 ||
+    times.some((ms, i) => i > 0 && ms <= times[i - 1])
+  )
+    return "--frames takes 2–12 increasing millisecond offsets from 0 to 5000.";
+  request.frames = times;
+  return undefined;
+}
+
 export const viewOptions = {
+  "--frames": frames,
   "--keyboard": keyboard,
   "--responsive": responsive,
   "--view": views,
   "--grid": grid,
 };
 
-export const defaults = { "--grid": "8", "--responsive": "320:768", "--keyboard": "80" };
+export const defaults = {
+  "--grid": "8",
+  "--responsive": "320:768",
+  "--keyboard": "80",
+  "--frames": "0,80,160,240,360,600",
+};
 
 export function resolveViews(request) {
+  if (request.frames && (request.video || request.fullPage))
+    return "Use --frames with a viewport or --of, without --video or --full.";
   const needsLayout = request.layout || request.rows || request.target || request.views;
   if (needsLayout || request.grid) {
     request.views ??= needsLayout ? ["guides"] : [];

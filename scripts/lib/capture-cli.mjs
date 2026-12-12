@@ -7,8 +7,8 @@ export const usage = `scripts/capture <route> [options]
 
 Screenshots a route from a warm dev server and reports the browser's errors.
 Prints the path of each file. Exits 1 when the page reports an error.
-A screenshot shows the page one second after it loads. That second and every
-wait are simulated, so they cost no time.
+Still captures simulate one second after loading and any waits. Videos and
+frame sheets run in real time.
 
   --viewport <list>     desktop (1280x800), tablet (768x1024), mobile (390x844),
                         or <width>x<height>, comma-separated for several
@@ -228,7 +228,7 @@ function recordingProblem(request, asked) {
   if (!request.save && !request.test) return undefined;
   if (request.evaluate !== undefined)
     return "Cannot save or export --eval. Use interaction steps instead.";
-  if (request.video) return "Use still captures for --save and --test.";
+  if (request.video || request.frames) return "Use still captures for --save and --test.";
   if (request.test && !request.steps.some((s) => s.action === "expect"))
     return "--test needs an explicit --expect <selector>.";
   const shots = request.steps.filter((s) => s.action === "shot").map((s) => s.target);
@@ -268,7 +268,7 @@ export function parseCapture(args) {
   }
   const problem = resolveViews(request) ?? recordingProblem(request, asked);
   if (problem) return { error: problem };
-  if (request.video) request.motion = true;
+  if (request.video || request.frames) request.motion = true;
   if (request.save || request.test) request.strict = true;
   return { request };
 }
