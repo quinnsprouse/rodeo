@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { parseCapture, report, succeeded, usage, usageError } from "#tooling/capture-cli";
+import { parseCapture, usage, usageError } from "#tooling/capture-cli";
 import { loggedAs } from "#tooling/capture-clock";
 import {
   argumentSeparator,
@@ -14,6 +14,7 @@ import {
   startLock,
   stateDirectory,
 } from "#tooling/capture-endpoint";
+import { report, succeeded } from "#tooling/capture-report";
 import { startDevServer } from "#tooling/server";
 
 const idleTimeout = 20 * 60_000;

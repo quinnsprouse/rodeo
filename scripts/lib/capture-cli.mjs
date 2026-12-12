@@ -1,3 +1,5 @@
+import { defaults, resolveViews, viewOptions, viewUsage } from "#tooling/capture-views";
+
 const viewportPresets = { desktop: [1280, 800], tablet: [768, 1024], mobile: [390, 844] };
 const schemeChoices = { light: ["light"], dark: ["dark"], both: ["light", "dark"] };
 
@@ -35,6 +37,8 @@ counts from that step:
   --again <name>        rerun a baseline without a route and show differences per variant
   --test <name>         export a successful --expect journey to a new .spec.ts in scratch
                         or pass e2e/<name>.spec.ts to create a permanent test
+
+${viewUsage}
 
   --targets             list interactive controls with reusable role selectors and state
   --strict              reject ambiguous targets instead of using the first match
@@ -143,6 +147,7 @@ function shotStep(request, label) {
 }
 
 const flags = {
+  "--layout": set("layout"),
   "--full": set("fullPage"),
   "--motion": set("motion"),
   "--video": set("video"),
@@ -154,6 +159,9 @@ const flags = {
 };
 
 const options = {
+  ...viewOptions,
+  "--rows": set("rows"),
+  "--target": set("target"),
   "--viewport": setViewports,
   "--scheme": setSchemes,
   "--dpr": setDpr,
@@ -185,11 +193,29 @@ function applyArgument(request, argument, rest) {
   }
   if (Object.hasOwn(flags, argument)) return flags[argument](request, true);
   if (!Object.hasOwn(options, argument)) return `Unknown option ${argument}.`;
-  const value = rest.shift();
+  const optional =
+    Object.hasOwn(defaults, argument) &&
+    (!rest.length || rest[0].startsWith("--") || rest[0].startsWith("/"));
+  const value = optional ? defaults[argument] : rest.shift();
   return value === undefined ? `${argument} needs a value.` : options[argument](request, value);
 }
 
-const rerunOptions = new Set(["--again", "--expect", "--test", "--json", "--origin", "--diagnose"]);
+const rerunOptions = new Set([
+  "--again",
+  "--expect",
+  "--test",
+  "--json",
+  "--origin",
+  "--diagnose",
+  "--targets",
+  "--inspect",
+  "--snapshot",
+  "--layout",
+  "--grid",
+  "--view",
+  "--rows",
+  "--target",
+]);
 
 function recordingProblem(request, asked) {
   if (request.again) {
@@ -238,7 +264,7 @@ export function parseCapture(args) {
   if (!request.again && !request.route?.startsWith("/")) {
     return { error: "Name the route to capture, starting with a slash, such as /." };
   }
-  const problem = recordingProblem(request, asked);
+  const problem = resolveViews(request) ?? recordingProblem(request, asked);
   if (problem) return { error: problem };
   if (request.video) request.motion = true;
   if (request.save || request.test) request.strict = true;
@@ -255,68 +281,4 @@ function routeSlug(route) {
 
 export function shotName({ route, name }, viewport, scheme) {
   return [routeSlug(route), viewport.name, scheme, name].filter(Boolean).join("-");
-}
-
-function indented(text) {
-  return text.split("\n").map((line) => `  ${line}`);
-}
-
-function variantLines(variant, labelled) {
-  const label = labelled ? `${variant.label}: ` : "";
-  const lines = [];
-  if (variant.failure !== undefined) lines.push(`${label}failed. ${variant.failure}`);
-  if (variant.errors.length > 0) {
-    lines.push(`${label}browser errors`, ...variant.errors.map((error) => `  ${error}`));
-  }
-  lines.push(...(variant.notes ?? []).map((note) => `${label}note: ${note}`));
-  for (const section of variant.sections ?? [])
-    lines.push(label + section.title, ...section.lines.map((line) => "  " + line));
-  if (variant.evaluated !== undefined) lines.push(`${label}eval ${variant.evaluated}`);
-  if (variant.snapshot !== undefined) lines.push(`${label}snapshot`, ...indented(variant.snapshot));
-  return lines;
-}
-
-export function succeeded(variants) {
-  return variants.every(({ failure, errors }) => failure === undefined && errors.length === 0);
-}
-
-function reviewLines({ saved, again, changed, baseline, test }, count) {
-  const lines = [];
-  if (saved)
-    lines.push(
-      "Saved " + saved + " · " + count + " variants",
-      baseline,
-      "Repeat with scripts/capture --again " + saved,
-    );
-  if (again) lines.push(again + " · " + changed + "/" + count + " changed");
-  if (test) lines.push("Playwright test " + test);
-  return lines;
-}
-
-export function report(variants, elapsed, json = false, info = {}) {
-  if (json)
-    return JSON.stringify({
-      ok: succeeded(variants),
-      elapsedMs: Math.round(elapsed),
-      ...info,
-      variants: variants.map((variant) => ({
-        ...variant,
-        sections: undefined,
-        checkpoints: undefined,
-      })),
-    });
-  const labelled = variants.length > 1;
-  const files = variants.flatMap((variant) =>
-    info.again
-      ? variant.comparison.filter((frame) => frame.changed).map((frame) => frame.after)
-      : variant.files,
-  );
-  const details = variants.flatMap((variant) => variantLines(variant, labelled));
-  const summary = succeeded(variants) ? "no browser errors" : "see the errors above";
-  return [
-    ...reviewLines(info, variants.length),
-    ...files,
-    ...details,
-    `${summary}, ${Math.round(elapsed)} ms`,
-  ].join("\n");
 }

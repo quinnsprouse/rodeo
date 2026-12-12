@@ -21,7 +21,13 @@ function elementArea(node) {
   const beyondViewport = x < 0 || y < 0 || right > window.innerWidth || bottom > window.innerHeight;
   return {
     beyondViewport,
-    clip: { x: x + window.scrollX, y: y + window.scrollY, width, height, scale: 1 },
+    clip: {
+      x: Math.floor(x + scrollX),
+      y: Math.floor(y + scrollY),
+      width: width ? Math.ceil(right + scrollX) - Math.floor(x + scrollX) : 0,
+      height: height ? Math.ceil(bottom + scrollY) - Math.floor(y + scrollY) : 0,
+      scale: 1,
+    },
   };
 }
 
@@ -114,6 +120,7 @@ export async function shoot(run, file) {
   const area = await areaOf(run);
   const take = () => save(run, file, area);
   await (area.beyondViewport ? run.pace.snap(take) : run.pace.shot(take));
+  return area.clip;
 }
 
 function focusName() {
@@ -282,7 +289,7 @@ export async function interact(run) {
 export async function finish(run, result) {
   let file = run.base + ".png";
   try {
-    await shoot(run, file);
+    run.clip = await shoot(run, file);
   } catch (error) {
     if (!run.request.of || !error.selector) throw error;
     if (!result.failure) Object.assign(result, await failed(run, error));
@@ -291,5 +298,6 @@ export async function finish(run, result) {
     run.add("fallback", "viewport", ["Saved the viewport because the crop was unavailable."]);
   }
   run.files.push(file);
+  run.image = file;
   if (!result.failure) await checkpoint(run, file, null);
 }

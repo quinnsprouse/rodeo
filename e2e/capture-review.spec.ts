@@ -4,9 +4,75 @@ import { useCapture } from "./capture";
 import { baseURL } from "./environment";
 import { expect, test } from "./fixtures";
 
+function showRows() {
+  const root = document.createElement("section");
+  root.id = "rows";
+  root.style.cssText = "width:240px;display:grid;gap:16px;position:absolute;top:1000px;left:20px";
+  for (const title of ["One", "Two", "Three"]) {
+    const row = document.createElement("div");
+    row.style.cssText = "height:40px;display:flex;gap:12px;align-items:center";
+    const icon = document.createElement("i");
+    icon.style.cssText = "width:36px;height:36px;background:tomato";
+    const label = document.createElement("span");
+    label.textContent = title;
+    if (title === "Two") label.style.translate = "3px";
+    row.append(icon, label);
+    root.append(row);
+  }
+  document.body.replaceChildren(root);
+}
+
 test.describe("capture reviews", () => {
   test.describe.configure({ mode: "default" });
   const { captureWith, artifact } = useCapture();
+
+  test("measures in CSS pixels and draws separate guides on true 2× captures", async () => {
+    const { stdout } = await captureWith(
+      "/",
+      "--eval",
+      "(" + showRows.toString() + ")()",
+      "--of",
+      "#rows",
+      "--rows",
+      "div",
+      "--target",
+      "span",
+      "--dpr",
+      "2",
+      "--view",
+      "all",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [
+        {
+          layout: {
+            direction: "vertical",
+            viewport: { dpr: 2 },
+            reference: {
+              inset: { value: 48, count: 2, total: 3, token: "--space-xxl" },
+              gap: { value: 12 },
+              gapAfter: { value: 16 },
+            },
+            differences: [
+              { index: 2, name: "Two", field: "inset", delta: 3 },
+              { index: 2, name: "Two", field: "gap", delta: 3 },
+            ],
+          },
+        },
+      ],
+    });
+    const file = artifact("home-desktop-light");
+    const clean = readFileSync(file + ".png");
+    expect([clean.readUInt32BE(16), clean.readUInt32BE(20)]).toEqual([480, 304]);
+    for (const view of ["guides", "boxes", "spacing", "grid"]) {
+      const layer = readFileSync(file + "." + view + ".png");
+      expect([layer.readUInt32BE(16), layer.readUInt32BE(20)]).toEqual([480, 304]);
+      expect(layer.equals(clean)).toBe(false);
+    }
+  });
 
   test("replays all saved checkpoints after a restart and writes a test only once", async () => {
     const toggle = 'button[aria-label^="Switch to"]';

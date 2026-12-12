@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parseCapture, report, shotName, succeeded } from "#tooling/capture-cli";
+import { parseCapture, shotName } from "#tooling/capture-cli";
 import { compare, evidence } from "#tooling/capture-diff";
+import { report, succeeded } from "#tooling/capture-report";
 
 const desktop = { name: "desktop", width: 1280, height: 800 };
 const mobile = { name: "mobile", width: 390, height: 844 };
@@ -110,6 +111,8 @@ describe("scripts/capture arguments", () => {
     { args: ["--again", "trip", "--click", "#extra"], reason: "--again reuses" },
     { args: ["/", "--test", "../trip"], reason: "--test needs a name" },
     { args: ["/", "--test", "trip"], reason: "--test needs an explicit --expect" },
+    { args: ["/", "--view", "nothing"], reason: "--view takes" },
+    { args: ["/", "--grid", "0"], reason: "--grid takes" },
     { args: ["/", "--name", "../escape"], reason: "--name takes letters" },
     { args: ["/", "--shot", "../escape"], reason: "--shot takes letters" },
   ])("rejects $args and says why", ({ args, reason }) => {

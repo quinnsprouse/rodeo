@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { shotName } from "#tooling/capture-cli";
 import { createClock, firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
 import { diagnose } from "#tooling/capture-diagnostics";
+import { layout } from "#tooling/capture-layout";
 import { realPace, simulatedPace, watchPage } from "#tooling/capture-settle";
 import { interact, finish } from "#tooling/capture-steps";
 import { watchErrors, watchNetwork } from "#tooling/capture-watch";
@@ -107,6 +108,12 @@ async function fit(tab, variant) {
       reducedMotion: request.motion ? "no-preference" : "reduce",
     }),
   ]);
+  if (request.dpr !== 1)
+    await tab.cdp.send("Emulation.setDeviceMetricsOverride", {
+      ...sizeOf(viewport),
+      deviceScaleFactor: request.dpr,
+      mobile: false,
+    });
   tab.shape = shape;
 }
 
@@ -237,6 +244,10 @@ export function createCapturer({ browser, outputDirectory }) {
     await finish(run, result);
     if (request.save) result.checkpoints = run.checkpoints;
     await reportDiagnostics?.(unsettled);
+    if (!result.failure && request.layout) {
+      progress.doing = "measuring layout";
+      await layout(run);
+    }
     return result;
   }
 

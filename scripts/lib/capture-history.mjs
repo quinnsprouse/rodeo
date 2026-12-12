@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { parseCapture, succeeded } from "#tooling/capture-cli";
+import { parseCapture } from "#tooling/capture-cli";
 import { compare, differences, digest, evidence } from "#tooling/capture-diff";
 import { stateDirectory } from "#tooling/capture-endpoint";
+import { succeeded } from "#tooling/capture-report";
 import { testFile, writeTest } from "#tooling/capture-test";
 
 function recipe(request) {
@@ -41,8 +42,7 @@ function replay(options, baseline) {
   for (const variant of variants)
     for (const frame of variant.frames) stored(dirname(baseline), frame.hash);
   request.steps.push(...options.steps);
-  const { origin, json, test, diagnose, again } = options;
-  return { request: { ...request, origin, json, test, diagnose, again }, variants };
+  return { request: { ...options, ...request, snapshot: options.snapshot }, variants };
 }
 
 function stored(folder, hash) {
