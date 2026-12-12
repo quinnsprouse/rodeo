@@ -50,6 +50,10 @@ function inspectElement(el) {
       column: Number(match[4]),
     });
   }
+  const style = getComputedStyle(el);
+  const { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, fontStyle } = style;
+  const typography = { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, fontStyle };
+  const basic = [fontStyle, fontWeight, fontSize + "/" + lineHeight, fontFamily].join(" ");
   return {
     x,
     y,
@@ -59,8 +63,13 @@ function inspectElement(el) {
     focused: el === document.activeElement,
     disabled: el.matches(':disabled,[aria-disabled="true"]'),
     ancestors,
-    font: getComputedStyle(el).font,
-    color: getComputedStyle(el).color,
+    typography,
+    font: style.font || basic,
+    color: style.color,
+    background: style.backgroundColor,
+    radius: style.borderRadius,
+    position: style.position,
+    opacity: style.opacity,
     frames,
   };
 }
@@ -117,7 +126,8 @@ export async function inspect(run) {
   const position = [rounded(data.x), rounded(data.y)].join(", ");
   run.add("inspect", { ...data, sources }, [
     size + " CSS px at " + position + " · " + status.join(", "),
-    [data.font, data.color].filter(Boolean).join(" · "),
+    data.font + " · " + data.color,
+    "background " + data.background + " · radius " + data.radius + " · " + data.position,
     ...data.ancestors.map(describeAncestor),
     ...sources.map((s) => s.component + " · " + s.file + ":" + s.line),
   ]);

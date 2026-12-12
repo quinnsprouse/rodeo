@@ -36,6 +36,7 @@ function pixels(before, after) {
   const { width, height } = b;
   if (a.width !== width || a.height !== height) return { from: dimensions(a), to: dimensions(b) };
   let count = 0;
+  let maxChannelDelta = 0;
   let left = width;
   let top = height;
   let right = 0;
@@ -45,13 +46,16 @@ function pixels(before, after) {
     const x = (offset / 4) % width;
     const y = Math.floor(offset / 4 / width);
     count += 1;
+    for (let channel = offset; channel < offset + 4 && maxChannelDelta < 255; channel += 1) {
+      maxChannelDelta = Math.max(maxChannelDelta, Math.abs(a.data[channel] - b.data[channel]));
+    }
     left = Math.min(left, x);
     top = Math.min(top, y);
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
   return count
-    ? { count, x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
+    ? { count, maxChannelDelta, x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
     : null;
 }
 
@@ -107,7 +111,10 @@ function pixelSummary(diff) {
     " at " +
     diff.x +
     "," +
-    diff.y
+    diff.y +
+    " · max channel delta " +
+    diff.maxChannelDelta +
+    "/255"
   );
 }
 

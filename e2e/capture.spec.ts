@@ -89,6 +89,8 @@ test.describe("scripts/capture", () => {
           targets: expect.arrayContaining([expect.objectContaining({ selector: toggle })]),
           inspect: {
             width: expect.any(Number),
+            font: expect.stringMatching(/\d+px/),
+            typography: { fontSize: expect.stringMatching(/px$/), fontFamily: expect.any(String) },
             ancestors: expect.arrayContaining([expect.objectContaining({ tag: "button" })]),
             sources: [],
           },

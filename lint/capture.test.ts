@@ -222,7 +222,7 @@ describe("capture evidence", () => {
   it("localizes a one-pixel paint change and distinguishes it from a resize", () => {
     expect(compare(before, before, white, cyanCorner)).toMatchObject({
       changed: true,
-      pixels: { count: 1, x: 1, y: 1, width: 1, height: 1 },
+      pixels: { count: 1, maxChannelDelta: 255, x: 1, y: 1, width: 1, height: 1 },
       geometry: [],
       accessible: [],
       focus: null,
