@@ -116,10 +116,36 @@ export async function shoot(run, file) {
   await (area.beyondViewport ? run.pace.snap(take) : run.pace.shot(take));
 }
 
+function focusName() {
+  const node = document.activeElement;
+  if (!node || node === document.body) return null;
+  const label =
+    node.getAttribute("aria-label") || node.labels?.[0]?.innerText || node.innerText || node.id;
+  return (
+    (node.getAttribute("role") || node.localName) +
+    " " +
+    JSON.stringify((label ?? "").trim().slice(0, 100))
+  );
+}
+
+async function checkpoint(run, file, shot) {
+  const { request, pace, page } = run;
+  if (!request.save) return;
+  const root = await shown(run, request.of ?? "body");
+  const [tree, focus] = await pace.during(() =>
+    Promise.all([
+      root.ariaSnapshotJSON({ boxes: true, timeout: stepTimeout }),
+      page.evaluate(focusName),
+    ]),
+  );
+  run.checkpoints.push({ file, shot, tree, focus });
+}
+
 async function shootNow(run, label) {
   const file = `${run.base}-${label}.png`;
   await shoot(run, file);
   run.files.push(file);
+  await checkpoint(run, file, label);
 }
 
 const onElement = {
@@ -149,6 +175,10 @@ const steps = {
   press: (run, key) => onPage(run, () => run.page.keyboard.press(key)),
   wait: (run, target) =>
     isCount(target) ? run.pace.wait(Number(target)) : shown(run, target, waitTimeout),
+  expect: async (run, target) => {
+    const element = run.page.locator(target);
+    await run.pace.waitFor(element, waitTimeout);
+  },
   shot: shootNow,
 };
 
@@ -261,4 +291,5 @@ export async function finish(run, result) {
     run.add("fallback", "viewport", ["Saved the viewport because the crop was unavailable."]);
   }
   run.files.push(file);
+  if (!result.failure) await checkpoint(run, file, null);
 }

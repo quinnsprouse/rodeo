@@ -1,15 +1,7 @@
-import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { readFileSync } from "node:fs";
 
-import { baseURL } from "./environment";
+import { useCapture } from "./capture";
 import { expect, test } from "./fixtures";
-
-const capture = fileURLToPath(new URL("../scripts/capture", import.meta.url));
-const run = promisify(execFile);
 
 function showMarker() {
   const marker = document.createElement("div");
@@ -24,20 +16,7 @@ function showMarker() {
 test.describe("scripts/capture", () => {
   test.describe.configure({ mode: "default" });
 
-  let state = "";
-  const captureWith = (...args: string[]) =>
-    run(capture, [...args, "--origin", baseURL], {
-      env: { ...process.env, CAPTURE_STATE: state },
-    });
-
-  test.beforeAll(() => {
-    state = mkdtempSync(join(tmpdir(), "rodeo-capture-"));
-  });
-
-  test.afterAll(async () => {
-    await captureWith("--stop");
-    rmSync(state, { recursive: true, force: true });
-  });
+  const { captureWith, artifact } = useCapture();
 
   test("crops the requested element after scrolling in both directions", async ({ page }) => {
     const { stdout } = await captureWith(
@@ -51,7 +30,7 @@ test.describe("scripts/capture", () => {
     );
     expect(stdout).toMatch(/^eval \[[1-9]\d*,[1-9]\d*\]$/m);
 
-    const png = readFileSync(join(state, "home-desktop-light-scrolled.png"));
+    const png = readFileSync(artifact("home-desktop-light-scrolled.png"));
     const pixel = await page.evaluate(async (base64) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
@@ -66,7 +45,7 @@ test.describe("scripts/capture", () => {
 
   test("screenshots a page at the viewport asked for, then reports a missing page", async () => {
     const { stdout } = await captureWith("/", "--viewport", "mobile", "--eval", "document.title");
-    const file = join(state, "home-mobile-light.png");
+    const file = artifact("home-mobile-light.png");
     expect(stdout).toContain(file);
     expect(stdout).toContain("no browser errors");
     expect(stdout).toMatch(/^eval ".+"$/m);
@@ -230,11 +209,11 @@ test.describe("scripts/capture", () => {
     );
     const files = ["home-desktop-light-proof-before.png", "home-desktop-light-proof.webm"];
     expect(stdout.split("\n").slice(0, 3)).toEqual(
-      [...files, "home-desktop-light-proof.png"].map((file) => join(state, file)),
+      [...files, "home-desktop-light-proof.png"].map((file) => artifact(file)),
     );
     expect(stdout).toMatch(/^snapshot\n {2}- /m);
 
-    const video = join(state, "home-desktop-light-proof.webm");
+    const video = artifact("home-desktop-light-proof.webm");
     const source = readFileSync(video).toString("base64");
     await page.setContent(`<video src="data:video/webm;base64,${source}"></video>`);
     await expect

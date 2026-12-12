@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { parseCapture, report, shotName, succeeded } from "#tooling/capture-cli";
+import { compare, evidence } from "#tooling/capture-diff";
 
 const desktop = { name: "desktop", width: 1280, height: 800 };
 const mobile = { name: "mobile", width: 390, height: 844 };
@@ -100,6 +101,15 @@ describe("scripts/capture arguments", () => {
     { args: ["/", "--scheme", "sepia"], reason: "--scheme takes light, dark, or both" },
     { args: ["/", "--dpr", "9"], reason: "--dpr takes a number from 1 to 3" },
     { args: ["/", "--origin", "not a url"], reason: "--origin takes a URL" },
+    { args: ["/", "--save", "../escape"], reason: "--save needs a name" },
+    { args: ["/", "--save", "trip", "--eval", "window.name"], reason: "Cannot save" },
+    { args: ["/?user=private", "--save", "trip"], reason: "without queries" },
+    { args: ["/", "--save", "trip", "--video"], reason: "still captures" },
+    { args: ["/", "--save", "trip", "--shot", "x", "--shot", "x"], reason: "unique --shot" },
+    { args: ["/", "--again", "trip"], reason: "--again reuses" },
+    { args: ["--again", "trip", "--click", "#extra"], reason: "--again reuses" },
+    { args: ["/", "--test", "../trip"], reason: "--test needs a name" },
+    { args: ["/", "--test", "trip"], reason: "--test needs an explicit --expect" },
     { args: ["/", "--name", "../escape"], reason: "--name takes letters" },
     { args: ["/", "--shot", "../escape"], reason: "--shot takes letters" },
   ])("rejects $args and says why", ({ args, reason }) => {
@@ -178,5 +188,51 @@ describe("scripts/capture report", () => {
       ].join("\n"),
     );
     expect(succeeded([clean, broken])).toBe(false);
+  });
+});
+
+describe("capture evidence", () => {
+  const white = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const cyanCorner = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4AWP8DwQMQMDEAASMDAwMAD38BAF1aGFLAAAAAElFTkSuQmCC",
+    "base64",
+  );
+  const wider = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEUlEQVR4AWP8DwQMUMDEgAQAXfAEAGfJVbAAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const button = { role: "button", name: "Save", box: { x: 0, y: 0, width: 2, height: 2 } };
+  const before = evidence([button], null);
+
+  it("localizes a one-pixel paint change and distinguishes it from a resize", () => {
+    expect(compare(before, before, white, cyanCorner)).toMatchObject({
+      changed: true,
+      pixels: { count: 1, x: 1, y: 1, width: 1, height: 1 },
+      geometry: [],
+      accessible: [],
+      focus: null,
+    });
+    expect(compare(before, before, white, wider).pixels).toEqual({ from: [2, 2], to: [3, 2] });
+  });
+
+  it("reports layout, focus and accessible changes even when the cropped pixels match", () => {
+    const shifted = evidence([{ ...button, box: { ...button.box, x: 3 } }], "button Save");
+    expect(compare(before, shifted, white, white)).toMatchObject({
+      changed: true,
+      pixels: null,
+      geometry: [expect.stringContaining("x +3px")],
+      accessible: [],
+      focus: { from: null, to: "button Save" },
+    });
+    const renamed = evidence([{ ...button, name: "Send" }], null);
+    expect(compare(before, renamed, white, white)).toMatchObject({
+      changed: true,
+      pixels: null,
+      geometry: [],
+      accessible: ['+ button "Send"', '- button "Save"'],
+    });
   });
 });

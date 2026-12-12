@@ -65,6 +65,10 @@ it("rejects unsafe labels, repeated runs and unbounded or irrelevant exploration
   expect(() => optionsFor(["explore", "--steps", "0"])).toThrow("--steps");
   expect(() => optionsFor(["perf", "--steps", "3"])).toThrow("Only explore");
   expect(() => optionsFor(["run", "--tokens", "200"])).toThrow("--save");
+  expect(optionsFor(["run", "--save", "trial", "--calls", "9"])).toMatchObject({
+    effort: { calls: 9 },
+  });
+  expect(() => optionsFor(["run", "--save", "trial", "--calls", "-2"])).toThrow("--calls");
 });
 
 it("orders open failures by recurrence and drops fixed failures from maintenance", () => {

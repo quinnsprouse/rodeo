@@ -89,18 +89,29 @@ async function shutdown() {
   process.exit(0);
 }
 
-async function captured(request) {
+async function captured(options) {
   const started = performance.now();
   try {
+    const history =
+      options.save || options.again || options.test
+        ? await import("#tooling/capture-history")
+        : undefined;
+    const session = history?.prepare(options);
+    const request = session?.request ?? options;
     const origin = request.origin ?? (await devServer()).origin;
     const { capturer } = await launched;
     const variants = await capturer.capture(request, origin);
+    const details = history ? await history.complete(session, variants) : {};
     return {
       status: succeeded(variants) ? 200 : 422,
-      text: report(variants, performance.now() - started, request.json),
+      text: report(variants, performance.now() - started, request.json, details),
     };
   } catch (error) {
-    return { status: 500, text: error instanceof Error ? error.message : String(error) };
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      status: 500,
+      text: options.json ? JSON.stringify({ ok: false, error: message }) : message,
+    };
   }
 }
 

@@ -211,7 +211,18 @@ export function createCapturer({ browser, outputDirectory }) {
     const base = join(outputDirectory, shotName(request, viewport, scheme));
     const video = `${base}.webm`;
     const pace = request.video ? realPace(page) : simulatedPace(tab, { animates: request.motion });
-    const run = { page, cdp, pace, request, base, files, progress, origin, add: progress.add };
+    const run = {
+      page,
+      cdp,
+      pace,
+      request,
+      base,
+      files,
+      progress,
+      origin,
+      checkpoints: [],
+      add: progress.add,
+    };
     const reportDiagnostics = request.diagnose ? await diagnose(run) : undefined;
 
     progress.doing = "setting the viewport and color scheme";
@@ -224,6 +235,7 @@ export function createCapturer({ browser, outputDirectory }) {
     const result = request.video ? await recorded(run, video) : await interact(run);
     progress.doing = "taking the screenshot";
     await finish(run, result);
+    if (request.save) result.checkpoints = run.checkpoints;
     await reportDiagnostics?.(unsettled);
     return result;
   }
@@ -263,7 +275,8 @@ export function createCapturer({ browser, outputDirectory }) {
       return { label, files, ...finished.result, sections, ...data, ...reported() };
     } catch (error) {
       reusable = !(error instanceof PageStalled);
-      if (!reusable && retries > 0) return await captureVariant(variant, retries - 1);
+      if (!reusable && retries > 0 && !request.steps.length)
+        return await captureVariant(variant, retries - 1);
       return { label, files, failure: firstLine(error), ...reported() };
     } finally {
       if (reusable && !request.diagnose)

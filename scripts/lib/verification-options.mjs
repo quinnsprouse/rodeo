@@ -15,7 +15,7 @@ export const usage = `npm run verify -- <command>
 Use --save <name> with run, explore or perf to keep a new .scratch/verify/<name> directory.
 Text matches part of a title or filename literally. Copy a file:line from features to run tests at that location.
 Exploration defaults to seed 1248 and 12 actions per page, with a maximum of 100.
-Saved runs accept --tokens N, --minutes N and --interventions N for agent trials.`;
+Saved runs accept --tokens N, --minutes N, --calls N and --interventions N for agent trials.`;
 
 function runName(name) {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(name)) {
@@ -28,7 +28,7 @@ function runName(name) {
 
 function effort(values) {
   const measures = {};
-  for (const key of ["tokens", "minutes", "interventions"]) {
+  for (const key of ["tokens", "minutes", "calls", "interventions"]) {
     const raw = values[key];
     if (raw === undefined) continue;
     if (!values.save || !/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
@@ -58,6 +58,7 @@ export function optionsFor(args) {
       steps: { type: "string" },
       minutes: { type: "string" },
       tokens: { type: "string" },
+      calls: { type: "string" },
       interventions: { type: "string" },
     },
   });

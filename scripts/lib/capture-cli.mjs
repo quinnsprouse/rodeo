@@ -29,6 +29,12 @@ counts from that step:
   --press <key>         a key such as Tab or Enter
   --wait <target>       a selector, or a number of milliseconds to simulate
   --shot <label>        screenshot now as well, to show a before and an after
+  --expect <selector>   require one visible element at this step (also used by --test)
+
+  --save <name>         keep a new baseline of local steps, screenshots and accessible state
+  --again <name>        rerun a baseline without a route and show differences per variant
+  --test <name>         export a successful --expect journey to a new .spec.ts in scratch
+                        or pass e2e/<name>.spec.ts to create a permanent test
 
   --targets             list interactive controls with reusable role selectors and state
   --strict              reject ambiguous targets instead of using the first match
@@ -98,6 +104,26 @@ function setName(request, value) {
   return problem;
 }
 
+function named(field) {
+  return (request, value) => {
+    if (!/^[a-zA-Z0-9][\w-]{0,63}$/.test(value))
+      return (
+        "--" +
+        field +
+        " needs a name of 1–64 letters, numbers, dashes or underscores starting with a letter or number."
+      );
+    request[field] = value;
+    return undefined;
+  };
+}
+
+function setTest(request, value) {
+  if (!/^(?:e2e\/[\w-]+\.spec\.ts|[\w-]+)$/.test(value))
+    return "--test needs a name or e2e/<name>.spec.ts.";
+  request.test = value;
+  return undefined;
+}
+
 function set(field) {
   return (request, value) => {
     request[field] = value;
@@ -133,6 +159,10 @@ const options = {
   "--dpr": setDpr,
   "--origin": setOrigin,
   "--name": setName,
+  "--save": named("save"),
+  "--again": named("again"),
+  "--test": setTest,
+  "--expect": step("expect"),
   "--of": set("of"),
   "--eval": set("evaluate"),
   "--inspect": set("inspect"),
@@ -159,9 +189,33 @@ function applyArgument(request, argument, rest) {
   return value === undefined ? `${argument} needs a value.` : options[argument](request, value);
 }
 
+const rerunOptions = new Set(["--again", "--expect", "--test", "--json", "--origin", "--diagnose"]);
+
+function recordingProblem(request, asked) {
+  if (request.again) {
+    const invalid = asked.find((argument) => !rerunOptions.has(argument));
+    if (invalid) return "--again reuses the saved route and steps. Remove " + invalid + ".";
+    return undefined;
+  }
+  if (!request.save && !request.test) return undefined;
+  if (request.evaluate !== undefined)
+    return "Cannot save or export --eval. Use interaction steps instead.";
+  if (request.video) return "Use still captures for --save and --test.";
+  if (request.test && !request.steps.some((s) => s.action === "expect"))
+    return "--test needs an explicit --expect <selector>.";
+  const shots = request.steps.filter((s) => s.action === "shot").map((s) => s.target);
+  if (new Set(shots).size !== shots.length) return "Use a unique --shot label for each checkpoint.";
+  if (request.save && request.name) return "Use --save without --name.";
+  if (new Set(request.viewports.map((v) => v.name)).size !== request.viewports.length)
+    return "Each saved viewport must have a unique name.";
+  if (/[?#]/.test(request.route))
+    return "Use a route without queries or fragments for saved captures and tests.";
+  return undefined;
+}
+
 export function parseCapture(args) {
-  const command = args.map((argument) => commands[argument]).find(Boolean);
-  if (command !== undefined) return { command };
+  const command = args.find((argument) => Object.hasOwn(commands, argument));
+  if (command !== undefined) return { command: commands[command] };
 
   const request = {
     route: undefined,
@@ -175,14 +229,19 @@ export function parseCapture(args) {
     steps: [],
   };
   const rest = [...args];
+  const asked = [];
   while (rest.length > 0) {
+    asked.push(rest[0]);
     const problem = applyArgument(request, rest.shift(), rest);
     if (problem !== undefined) return { error: problem };
   }
-  if (!request.route?.startsWith("/")) {
+  if (!request.again && !request.route?.startsWith("/")) {
     return { error: "Name the route to capture, starting with a slash, such as /." };
   }
+  const problem = recordingProblem(request, asked);
+  if (problem) return { error: problem };
   if (request.video) request.motion = true;
+  if (request.save || request.test) request.strict = true;
   return { request };
 }
 
@@ -221,16 +280,43 @@ export function succeeded(variants) {
   return variants.every(({ failure, errors }) => failure === undefined && errors.length === 0);
 }
 
-export function report(variants, elapsed, json = false) {
+function reviewLines({ saved, again, changed, baseline, test }, count) {
+  const lines = [];
+  if (saved)
+    lines.push(
+      "Saved " + saved + " · " + count + " variants",
+      baseline,
+      "Repeat with scripts/capture --again " + saved,
+    );
+  if (again) lines.push(again + " · " + changed + "/" + count + " changed");
+  if (test) lines.push("Playwright test " + test);
+  return lines;
+}
+
+export function report(variants, elapsed, json = false, info = {}) {
   if (json)
     return JSON.stringify({
       ok: succeeded(variants),
       elapsedMs: Math.round(elapsed),
-      variants: variants.map((variant) => ({ ...variant, sections: undefined })),
+      ...info,
+      variants: variants.map((variant) => ({
+        ...variant,
+        sections: undefined,
+        checkpoints: undefined,
+      })),
     });
   const labelled = variants.length > 1;
-  const files = variants.flatMap((variant) => variant.files);
+  const files = variants.flatMap((variant) =>
+    info.again
+      ? variant.comparison.filter((frame) => frame.changed).map((frame) => frame.after)
+      : variant.files,
+  );
   const details = variants.flatMap((variant) => variantLines(variant, labelled));
   const summary = succeeded(variants) ? "no browser errors" : "see the errors above";
-  return [...files, ...details, `${summary}, ${Math.round(elapsed)} ms`].join("\n");
+  return [
+    ...reviewLines(info, variants.length),
+    ...files,
+    ...details,
+    `${summary}, ${Math.round(elapsed)} ms`,
+  ].join("\n");
 }
