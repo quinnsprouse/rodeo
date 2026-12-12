@@ -268,6 +268,24 @@ test.describe("capture reviews", () => {
     });
   });
 
+  test("only exports a replay that checks the outcome of its final action", async () => {
+    const from = 'role=button[name="Switch to dark theme"s]';
+    const to = 'role=banner >> role=button[name="Switch to light theme"s]';
+    await captureWith("/", "--expect", from, "--click", from, "--save", "toggle");
+    const args = ["--again", "toggle", "--test", "outcome"];
+    const failure = await captureWith(...args).catch((error: unknown) => error);
+    const file = artifact("tests", "outcome.spec.ts");
+    expect(failure).toMatchObject({
+      code: 1,
+      stdout: expect.stringContaining("after the last action"),
+    });
+    expect(existsSync(file)).toBe(false);
+    await captureWith(...args, "--expect", to);
+    expect(readFileSync(file, "utf8")).toMatch(
+      /\.click\(\);[\s\S]*role=banner >> role=button.*Switch to light theme[\s\S]*\.toBeVisible\(\)/,
+    );
+  });
+
   test("a failed expectation saves neither a baseline nor a passing test", async () => {
     const attempt = await captureWith(
       "/",

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
+import { testProblem } from "#tooling/capture-cli";
 import { root, stateDirectory } from "#tooling/capture-endpoint";
 
 function locator(target) {
@@ -69,8 +70,8 @@ function suite(request, viewport, scheme) {
 
 export function testFile(request) {
   if (!request.test) return undefined;
-  if (!request.steps.some((s) => s.action === "expect"))
-    throw new Error("--test needs an explicit --expect <selector>.");
+  const problem = testProblem(request);
+  if (problem) throw new Error(problem);
   const file = request.test.startsWith("e2e/")
     ? join(root, request.test)
     : join(stateDirectory, "tests", request.test + ".spec.ts");

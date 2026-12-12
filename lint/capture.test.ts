@@ -111,6 +111,10 @@ describe("scripts/capture arguments", () => {
     { args: ["--again", "trip", "--click", "#extra"], reason: "--again reuses" },
     { args: ["/", "--test", "../trip"], reason: "--test needs a name" },
     { args: ["/", "--test", "trip"], reason: "--test needs an explicit --expect" },
+    ...["click", "hover", "press", "scroll-to"].map((action) => ({
+      args: ["/", "--expect", "main", "--" + action, "Tab", "--shot", "after", "--test", "trip"],
+      reason: "after the last action",
+    })),
     { args: ["/", "--responsive", "420:320"], reason: "--responsive takes" },
     { args: ["/", "--responsive", "300:4000"], reason: "--responsive takes" },
     { args: ["/", "--keyboard", "0"], reason: "--keyboard takes" },

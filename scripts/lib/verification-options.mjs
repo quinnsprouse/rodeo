@@ -10,12 +10,13 @@ export const usage = `npm run verify -- <command>
   perf                            Measure first loads and save screenshots
   compare <before> <after>        Show test, image and metric changes between saved runs
   review <run> [more runs...]     Show unresolved failures, oldest run first as input
-  evaluate <run> <run> [...]      Blind the results of the same task for human review
+  evaluate <run> <run> [...]      Shuffle matched runs into review/ and keep effort in key.json
 
 Use --save <name> with run, explore or perf to keep a new .scratch/verify/<name> directory.
 Text matches part of a title or filename literally. Copy a file:line from features to run tests at that location.
 Exploration defaults to seed 1248 and 12 actions per page, with a maximum of 100.
-Saved runs accept --tokens N, --minutes N, --calls N and --interventions N for agent trials.`;
+Saved runs accept --tokens N, --minutes N, --calls N and --interventions N for agent trials.
+Keep traces and screenshots local. They can include app data.`;
 
 function runName(name) {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(name)) {

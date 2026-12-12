@@ -141,30 +141,36 @@ test.describe("server-rendered introduction", () => {
     ]);
     await expect(page.getByRole("definition")).toHaveText(["100", "100", "100", "100"]);
 
-    const stages = page.getByRole("tablist", { name: "When Rodeo checks" });
+    const stages = checkStages(page);
     await expect(stages.getByRole("tab", { selected: true })).toHaveAccessibleName("Every edit");
   });
 });
 
+function checkStages(page: Page) {
+  return page.getByRole("tablist", { name: "When Rodeo checks" });
+}
+
+async function expectCheckResult(page: Page, stage: string, message: string) {
+  const selected = checkStages(page).getByRole("tab", { selected: true });
+  await expect(selected).toHaveAccessibleName(stage);
+  const panel = page.getByRole("tabpanel", { name: stage, exact: true });
+  await expect(panel.getByText(message)).toBeVisible();
+}
+
 test("the checks demo shows what Rodeo catches at each stage", async ({ page }) => {
   await page.goto("/");
-  const stages = page.getByRole("tablist", { name: "When Rodeo checks" });
-
-  await expect(stages.getByRole("tab", { name: "Every edit" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(page.getByText("process.env in browser code")).toBeVisible();
+  const stages = checkStages(page);
+  await expectCheckResult(page, "Every edit", "process.env in browser code");
 
   await stages.evaluate((list) => list.scrollIntoView({ block: "center", behavior: "instant" }));
   const scrollBefore = await page.evaluate(() => window.scrollY);
   await stages.getByRole("tab", { name: "Every push" }).click();
-  await expect(page.getByText("Unused export: formatPrice")).toBeVisible();
+  await expectCheckResult(page, "Every push", "Unused export: formatPrice");
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
-  await expect(page.getByText("process.env in browser code")).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "Every edit" })).toBeHidden();
 
   await stages.getByRole("tab", { name: "Every pull request" }).press("Enter");
-  await expect(page.getByText("CI: Cannot find module './prices.server'")).toBeVisible();
+  await expectCheckResult(page, "Every pull request", "CI: Cannot find module './prices.server'");
 });
 
 test("a browser agent presses a hero chip by its name through WebMCP", async ({ page }) => {
@@ -236,7 +242,7 @@ test("a browser agent can use each control the homepage says it sees, by the nam
       ],
     }),
   ).toMatchObject({ ok: true });
-  await expect(page.getByText("Unused export: formatPrice")).toBeVisible();
+  await expectCheckResult(page, "Every push", "Unused export: formatPrice");
   await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
   expect((await rows())[0]).toEqual(["button", "Switch to light theme", "press"]);
   const shownCommand = await page.getByRole("code").first().innerText();

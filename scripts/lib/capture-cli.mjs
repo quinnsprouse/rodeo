@@ -36,8 +36,8 @@ second after each action. A timed --wait after an action replaces that second.
                         (strict targets, no query strings, --eval, --video or --frames)
   --again <name>        repeat all actions. Review differences per shot. Pass --origin
                         again for an external server. Changes alone exit successfully
-  --test <name>         export a successful --expect journey to a new .spec.ts in scratch
-                        or pass e2e/<name>.spec.ts to create a permanent test
+  --test <name>         export to a new test in scratch or to e2e/<name>.spec.ts
+                        after --expect verifies the outcome of the last action
 
 ${viewUsage}
 
@@ -55,7 +55,8 @@ ${viewUsage}
   --stop                stop the background browser and dev server
   --help
 
-Use Playwright selectors like css=button, text=Copy or role=button[name="Copy"].`;
+Use Playwright selectors like css=button, text=Copy or role=button[name="Copy"].
+Save only actions safe to repeat. Captures can include private app data.`;
 
 export function usageError(problem, json = false) {
   if (json) return JSON.stringify({ ok: false, error: problem });
@@ -232,6 +233,14 @@ const rerunOptions = new Set([
   "--target",
 ]);
 
+export function testProblem({ steps, test }) {
+  if (!test) return undefined;
+  const last = steps.findLast(({ action }) => action !== "shot" && action !== "wait");
+  return last?.action === "expect"
+    ? undefined
+    : "--test needs an explicit --expect <selector> after the last action.";
+}
+
 function recordingProblem(request, asked) {
   if (request.again) {
     const invalid = asked.find((argument) => !rerunOptions.has(argument));
@@ -242,8 +251,6 @@ function recordingProblem(request, asked) {
   if (request.evaluate !== undefined)
     return "Cannot save or export --eval. Use interaction steps instead.";
   if (request.video || request.frames) return "Use still captures for --save and --test.";
-  if (request.test && !request.steps.some((s) => s.action === "expect"))
-    return "--test needs an explicit --expect <selector>.";
   const shots = request.steps.filter((s) => s.action === "shot").map((s) => s.target);
   if (new Set(shots).size !== shots.length) return "Use a unique --shot label for each checkpoint.";
   if (request.save && request.name) return "Use --save without --name.";
@@ -251,7 +258,7 @@ function recordingProblem(request, asked) {
     return "Each saved viewport must have a unique name.";
   if (/[?#]/.test(request.route))
     return "Use a route without queries or fragments for saved captures and tests.";
-  return undefined;
+  return testProblem(request);
 }
 
 export function parseCapture(args) {

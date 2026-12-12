@@ -3,6 +3,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } fro
 import { isAbsolute, join, relative, sep } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
+import { exploration } from "#tooling/exploration";
+
 function read(dir, file) {
   return JSON.parse(readFileSync(join(dir, file), "utf8"));
 }
@@ -195,29 +197,43 @@ function blindTrial(run, dir) {
     copyFileSync(screenshot, join(dir, file));
     return { path, metrics, file };
   });
-  const score = { passed, total: outcomes.length, effort: run.effort };
+  const score = { passed, total: outcomes.length };
   writeFileSync(join(dir, "score.json"), JSON.stringify({ ...score, outcomes, pages }, null, 2));
   return score;
 }
 
+function trialSetup({ suite, command, plan, tests }) {
+  if (
+    typeof suite !== "string" ||
+    !suite ||
+    !["run", "explore", "perf"].includes(command) ||
+    !Number.isInteger(plan?.seed) ||
+    !Number.isInteger(plan?.steps)
+  )
+    throw new Error("Incomplete trial metadata. Save a new run with --save.");
+  const names = [...tests.keys()].toSorted((a, b) => a.localeCompare(b));
+  return JSON.stringify([command, suite, exploration(plan.seed, plan.steps), names]);
+}
+
 export function evaluate(storage, runs) {
-  const cohort = runs.map(({ suite, plan, tests }) =>
-    JSON.stringify([suite, plan, [...tests.keys()].toSorted((a, b) => a.localeCompare(b))]),
-  );
-  if (new Set(cohort).size !== 1) {
-    throw new Error("Use the same test sources, selection and exploration plan for every trial.");
+  if (new Set(runs.map(trialSetup)).size !== 1) {
+    throw new Error(
+      "Use the same command, test sources, selection and exploration plan for every trial.",
+    );
   }
   const directory = mkdtempSync(join(storage, "trial-"));
+  const reviewDirectory = join(directory, "review");
+  mkdirSync(reviewDirectory);
   const pool = [...runs];
   const key = {};
   while (pool.length) {
     const [run] = pool.splice(randomInt(pool.length), 1);
     const name = `candidate-${runs.length - pool.length}`;
-    key[name] = run.name;
-    const { passed, total, effort } = blindTrial(run, join(directory, name));
-    console.log(`${name}  ${passed}/${total}  ${measured(effort)}`);
+    key[name] = { run: run.name, effort: run.effort };
+    const { passed, total } = blindTrial(run, join(reviewDirectory, name));
+    console.log(`${name}  ${passed}/${total}`);
   }
   writeFileSync(join(directory, "key.json"), JSON.stringify(key, null, 2));
-  console.log(`Review the candidates in ${directory} before opening key.json.`);
+  console.log(`Review ${reviewDirectory} before opening ${join(directory, "key.json")}.`);
   return 0;
 }

@@ -41,42 +41,6 @@ The script checks for local changes it cannot preserve before it removes the sam
 
 Run `npm run check` during development and `npm run check:push` for a build and browser tests. CI also installs the staged template from scratch. See [package.json](package.json) for individual commands.
 
-### Inspect and replay a screen
-
-Use `scripts/capture / --targets` to find controls by role and name. Save a theme change, edit the UI, then replay the same steps at both widths.
-
-```bash
-scripts/capture / --viewport mobile,desktop --of 'button[aria-label^="Switch to"]' \
-  --shot before --click 'role=button[name="Switch to dark theme"s]' \
-  --expect 'role=button[name="Switch to light theme"s]' --save theme
-scripts/capture --again theme
-```
-
-Choose actions that are safe to repeat. Each replay compares pixels, accessible content, focus, and element positions at each shot. Differences are advisory. Browser errors, ambiguous saved targets, and failed steps exit with status 1. Add `--json` for the full result.
-
-To turn the explicit `--expect` into a Playwright assertion, run `scripts/capture --again theme --test switch-theme`. Review the draft in `.scratch/capture/tests/` or pass `--test e2e/switch-theme.spec.ts` to create a new test. Keep captures local. Files under `.scratch/capture/` can contain app data.
-
-For a closer look, choose a view with `scripts/capture --help`.
-
-- Add `--layout` to measure repeated rows inside `--of`. Use `--rows` and `--target` to select the rows and an element inside each. `--view all` draws guides, boxes, spacing, and a grid on separate copies. `--grid 4` sets a 4 CSS pixel interval.
-- Use `--responsive 320:768` to check every width for text wrapping, clipping, and overflow. With `--of`, the scanner saves adjacent screenshots around a change.
-- Use `--keyboard` to follow Tab stops and flag controls with no detected focus style. Use `--frames` to see motion after the last action. The sheet shows the requested times and the frames Chromium painted.
-- Use `--inspect <selector>` for size, styles, and React source locations when available on the local dev server. Add `--diagnose` to check hydration, requests, layout shifts, and browser errors.
-
-### Check a change
-
-`npm run verify -- features theme` lists matching Playwright behaviors without a build. Use `npm run verify -- run theme` to exercise them on the built app, or replace `theme` with a file and line from the list. Omit the filter for the whole suite.
-
-- `npm run verify -- explore --seed 1248 --steps 12` varies keyboard navigation, viewport and media preferences on each route, including dynamic routes with an `examplePath`. It also runs interactions explicitly tagged `@explore`. Replay a failure with the printed seed and step count.
-- `npm run verify -- perf --save before` saves first-load measurements and full-page screenshots with reduced motion. Repeat with `--save after`, then run `npm run verify -- compare before after`. Timings and layout shift counts are single local observations. Repeat a surprising result. The existing asset budgets still apply.
-- `run` and `explore` also accept `--save` to keep screenshots of open pages and traces for failures. Give `npm run verify -- review before after` runs in chronological order to find recurring failures, traces and rerun commands.
-
-Each saved run gets a new directory under `.scratch/verify/`. Its build ID comes from the server and public files Playwright tested. For separate worktrees, copy the run directories into the same `.scratch/verify/` before comparing. Keep these local since traces and images can contain app data.
-
-### Compare agent trials
-
-Give each agent the same task and keep the acceptance tests fixed. Save each result with `npm run verify -- run theme --save trialA`, optionally recording observed effort with `--minutes`, `--tokens`, `--calls` for tool calls, and `--interventions`. Repeat with another name. `npm run verify -- evaluate trialA trialB` checks that test sources, selected behaviors and exploration settings match, then shuffles the scorecards and their screenshots. Review them before opening `key.json`. Scores describe those runs only.
-
 ## Deploy
 
 Set `VITE_APP_URL` to the public origin before building.

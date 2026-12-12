@@ -37,7 +37,16 @@ function fixture() {
       errors: [],
     };
     writeFileSync(join(dir, "playwright.json"), JSON.stringify(report));
-    writeFileSync(join(dir, "run.json"), JSON.stringify({ suite, effort: { tokens: 42 } }));
+    writeFileSync(
+      join(dir, "run.json"),
+      JSON.stringify({
+        suite,
+        build: "private-id",
+        plan: { seed: 1248, steps: 12 },
+        command: "run",
+        effort: { tokens: 42, calls: 71, minutes: 11, interventions: 3 },
+      }),
+    );
     return dir;
   }
 
@@ -121,6 +130,29 @@ it("preserves missing and skipped checks and refuses to score different suites t
   expect(verify("evaluate", "next", "altered").status).toBe(2);
 });
 
+it("rejects an incomplete trial or a different way of running the same tests", () => {
+  const { save, verify } = fixture();
+  const left = save("left", { theme: "expected" });
+  const right = save("right", { theme: "expected" });
+  const evaluate = () => verify("evaluate", "left", "right");
+  const meta = { suite: "same", plan: { seed: 1248, steps: 12 } };
+  writeFileSync(join(right, "run.json"), JSON.stringify({ ...meta, command: "explore" }));
+  expect(evaluate().status).toBe(2);
+  writeFileSync(
+    join(right, "run.json"),
+    JSON.stringify({ ...meta, command: "run", plan: { seed: 7, steps: 12 } }),
+  );
+  expect(evaluate().status).toBe(2);
+  for (const invalid of [
+    {},
+    { ...meta, command: "run", plan: { seed: 0, steps: 12 } },
+    { ...meta, command: "run", plan: { seed: 1248, steps: 101 } },
+  ]) {
+    for (const dir of [left, right]) writeFileSync(join(dir, "run.json"), JSON.stringify(invalid));
+    expect(evaluate().status).toBe(2);
+  }
+});
+
 it("keeps trial identities out of the scorecards and protects existing evidence", () => {
   const { save, verify, trialDirectory } = fixture();
   save("variantA", { copy: "expected" });
@@ -129,17 +161,26 @@ it("keeps trial identities out of the scorecards and protects existing evidence"
   const result = verify("evaluate", "variantA", "variantB");
   expect(result).toMatchObject({ status: 0, stderr: "" });
   const trial = trialDirectory();
+  expect(result.stdout).not.toMatch(/variant|private-id|tokens|calls|minutes|interventions/);
+  const review = join(trial, "review");
+  expect(readdirSync(review).toSorted()).toEqual(["candidate-1", "candidate-2"]);
   const scores = ["candidate-1", "candidate-2"].map((name) =>
-    readFileSync(join(trial, name, "score.json"), "utf8"),
+    readFileSync(join(review, name, "score.json"), "utf8"),
   );
   expect(scores.join("")).not.toContain("variant");
   expect(scores.join("")).not.toContain("other-worktree");
   expect(scores.join("")).toContain("test-1-1.png");
-  expect(readFileSync(join(trial, "candidate-1", "test-1-1.png"), "utf8")).toBe("trial screenshot");
-  expect(scores.join("")).toContain('"tokens": 42');
+  expect(readFileSync(join(review, "candidate-1", "test-1-1.png"), "utf8")).toBe(
+    "trial screenshot",
+  );
+  expect(scores.join("")).not.toMatch(
+    /private-id|effort|tokens|calls|minutes|interventions|trace\.zip/,
+  );
   expect(scores.join("")).toContain('"passed": 0');
   expect(scores.join("")).toContain('"passed": 1');
   const key = readFileSync(join(trial, "key.json"), "utf8");
   expect(key).toContain("variantA");
   expect(key).toContain("variantB");
+  expect(key).toContain('"tokens": 42');
+  expect(key).toContain('"calls": 71');
 });
