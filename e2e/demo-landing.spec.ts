@@ -1,9 +1,35 @@
 import type { Page } from "@playwright/test";
 
+import { useCapture } from "./capture";
 import { appOrigin as origin } from "./environment";
 import { expect, test } from "./fixtures";
 import { structuredData } from "./helpers";
 import { callTool, openWithWebMcp } from "./web-mcp";
+
+test.describe("recording the check schedule", () => {
+  const { captureWith } = useCapture();
+
+  test("keeps the tabs in frame when the router restores the page scroll", async () => {
+    const { stdout } = await captureWith(
+      "/",
+      "--of",
+      "role=tablist",
+      "--click",
+      'role=tab[name="Every pull request"]',
+      "--expect",
+      'role=tab[name="Every pull request"][selected=true]',
+      "--frames",
+      "0,100,350",
+      "--diagnose",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [{ frames: { cropped: true }, diagnose: { routing: false } }],
+    });
+  });
+});
 
 function chip(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });

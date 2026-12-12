@@ -103,7 +103,7 @@ function sampledArea(samples, viewport, clip) {
   return fits ? clip : null;
 }
 
-async function contactSheet({ samples, viewport, crop, dataLoad }) {
+async function contactSheet({ samples, viewport, crop, load }) {
   const { width, height } = crop ?? viewport;
   const scale = Math.min(1, 380 / width, 360 / height);
   const w = Math.round(width * scale);
@@ -148,7 +148,7 @@ async function contactSheet({ samples, viewport, crop, dataLoad }) {
       ctx.fillStyle = "#b2b5c0";
       ctx.textAlign = "right";
       ctx.fillText(
-        ms < 0 && !dataLoad ? "before" : "frame " + ms + " ms",
+        ms < 0 && !load ? "before" : "frame " + ms + " ms",
         left + tile,
         top + h + caption / 2,
       );
@@ -197,13 +197,13 @@ export function motion(run) {
     const lines = [
       "After " + action + " · requested → recorded frame (ms)",
       timings
-        .map((t) => t.requestedMs + " → " + (t.frameMs < 0 ? "before" : t.frameMs))
+        .map((t) => t.requestedMs + " → " + (t.frameMs < 0 && !load ? "before" : t.frameMs))
         .join(" · "),
     ];
     if (run.clip && !crop) lines.push("Used the viewport because the crop left the frame.");
     const data = { action, timings, cropped: Boolean(crop) };
     run.add("frames", data, lines);
-    await render(run, contactSheet, { samples, viewport, crop, dataLoad: load });
+    await render(run, contactSheet, { samples, viewport, crop, load });
   }
   return { during, stop, show };
 }

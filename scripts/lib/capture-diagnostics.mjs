@@ -29,6 +29,7 @@ function pageDetails() {
     started: state?.started ?? false,
     rendering: state?.rendering ?? false,
     loading: state?.loading ?? false,
+    routing: state?.routing ?? false,
     shifts: window.captureShifts?.() ?? [],
   };
 }
@@ -94,6 +95,7 @@ export async function diagnose(run) {
     const network = slow();
     const lines = [
       hydration,
+      ...(data.routing ? ["Route still pending"] : []),
       ...network.map(
         (item) => item.ms + " ms " + item.request + (item.pending ? " (pending)" : ""),
       ),

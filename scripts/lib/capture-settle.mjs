@@ -27,6 +27,7 @@ export function watchPage() {
   const roots = new Set();
   let changes = 0;
   const reactDevtools = "__REACT_DEVTOOLS_GLOBAL_HOOK__";
+  const tanStackRouter = "__TSR_ROUTER__";
   const devtools = window[reactDevtools] ?? {
     supportsFiber: true,
     renderers: new Map(),
@@ -47,12 +48,19 @@ export function watchPage() {
     changes += records.length;
   }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
 
-  window.captureState = () => ({
-    started: Object.keys(document).some((key) => key.startsWith("__reactContainer$")),
-    rendering: [...roots].some((root) => root.pendingLanes !== 0),
-    loading: document.readyState !== "complete" || document.fonts.status === "loading",
-    changes,
-  });
+  window.captureState = () => {
+    const route = window[tanStackRouter]?.state;
+    const routing =
+      Array.isArray(route?.matches) &&
+      (route.matches.length === 0 || route.isLoading || route.status === "pending");
+    return {
+      started: Object.keys(document).some((key) => key.startsWith("__reactContainer$")),
+      rendering: [...roots].some((root) => root.pendingLanes !== 0),
+      loading: document.readyState !== "complete" || document.fonts.status === "loading",
+      routing,
+      changes,
+    };
+  };
 }
 
 function pageState() {
@@ -64,15 +72,14 @@ function pageState() {
 function settledInRealTime(timeout) {
   return new Promise((done) => {
     const deadline = performance.now() + timeout;
+    let frames = 0;
     const check = () => {
       const state = window.captureState?.();
-      if (state?.started && !state.rendering && !state.loading) {
-        requestAnimationFrame(() => requestAnimationFrame(() => done(true)));
-      } else if (performance.now() > deadline) {
-        done(false);
-      } else {
-        requestAnimationFrame(check);
-      }
+      const idle = state?.started && !state.rendering && !state.loading && !state.routing;
+      frames = idle ? frames + 1 : 0;
+      if (frames >= 3) done(true);
+      else if (performance.now() > deadline) done(false);
+      else requestAnimationFrame(check);
     };
     check();
   });
@@ -100,7 +107,7 @@ const nothingMore = () => Promise.resolve();
 const justCommitted = { started: false, rendering: false, loading: true, changes: 0 };
 
 function ready(state) {
-  return state.started && !state.rendering && !state.loading;
+  return state.started && !state.rendering && !state.loading && !state.routing;
 }
 
 function same(before, after) {
