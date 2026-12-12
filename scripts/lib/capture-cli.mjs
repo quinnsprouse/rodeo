@@ -30,6 +30,11 @@ counts from that step:
   --wait <target>       a selector, or a number of milliseconds to simulate
   --shot <label>        screenshot now as well, to show a before and an after
 
+  --targets             list interactive controls with reusable role selectors and state
+  --strict              reject ambiguous targets instead of using the first match
+  --inspect <selector>  show box, type, parent spacing, hit test and local React source
+  --diagnose            report hydration, slow requests, layout shifts and browser stacks
+  --json                print one structured result including file paths
   --snapshot            print the page's elements by role and name, to find selectors
                         and to check text without reading an image
   --eval <expression>   print the value of a JavaScript expression from the page
@@ -116,6 +121,10 @@ const flags = {
   "--motion": set("motion"),
   "--video": set("video"),
   "--snapshot": set("snapshot"),
+  "--strict": set("strict"),
+  "--targets": set("targets"),
+  "--diagnose": set("diagnose"),
+  "--json": set("json"),
 };
 
 const options = {
@@ -126,6 +135,7 @@ const options = {
   "--name": setName,
   "--of": set("of"),
   "--eval": set("evaluate"),
+  "--inspect": set("inspect"),
   "--scroll-to": step("scroll-to"),
   "--click": step("click"),
   "--hover": step("hover"),
@@ -200,6 +210,8 @@ function variantLines(variant, labelled) {
     lines.push(`${label}browser errors`, ...variant.errors.map((error) => `  ${error}`));
   }
   lines.push(...(variant.notes ?? []).map((note) => `${label}note: ${note}`));
+  for (const section of variant.sections ?? [])
+    lines.push(label + section.title, ...section.lines.map((line) => "  " + line));
   if (variant.evaluated !== undefined) lines.push(`${label}eval ${variant.evaluated}`);
   if (variant.snapshot !== undefined) lines.push(`${label}snapshot`, ...indented(variant.snapshot));
   return lines;
@@ -209,7 +221,13 @@ export function succeeded(variants) {
   return variants.every(({ failure, errors }) => failure === undefined && errors.length === 0);
 }
 
-export function report(variants, elapsed) {
+export function report(variants, elapsed, json = false) {
+  if (json)
+    return JSON.stringify({
+      ok: succeeded(variants),
+      elapsedMs: Math.round(elapsed),
+      variants: variants.map((variant) => ({ ...variant, sections: undefined })),
+    });
   const labelled = variants.length > 1;
   const files = variants.flatMap((variant) => variant.files);
   const details = variants.flatMap((variant) => variantLines(variant, labelled));

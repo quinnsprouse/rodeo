@@ -1,6 +1,8 @@
 import { writeFileSync } from "node:fs";
 
 import { firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
+import { inspect } from "#tooling/capture-inspect";
+import { describeTarget, suggest, targets } from "#tooling/capture-targets";
 
 const stepTimeout = 2000;
 const waitTimeout = 10_000;
@@ -49,14 +51,19 @@ async function attempt({ page }, flag, target, work, selector) {
   } catch (error) {
     const reason =
       selector !== undefined && (await matchesNothing(page, selector))
-        ? "no element matches this selector. Add --snapshot to list the page's elements."
+        ? "no element matches this selector."
         : firstLine(error);
-    throw new Error(`${flag} ${target}: ${reason}`, { cause: error });
+    throw Object.assign(new Error(`${flag} ${target}: ${reason}`, { cause: error }), { selector });
   }
 }
 
-async function shown({ page, pace }, selector, timeout = stepTimeout) {
-  const element = page.locator(selector).first();
+async function shown({ page, pace, request }, selector, timeout = stepTimeout) {
+  const locator = page.locator(selector);
+  if (request.strict) {
+    const count = await locator.count();
+    if (count > 1) throw new Error(count + " matches. Choose one element.");
+  }
+  const element = request.strict ? locator : locator.first();
   await pace.waitFor(element, timeout);
   return element;
 }
@@ -154,18 +161,24 @@ function isTimedWait(step) {
 // why: A step is followed by a simulated second for the page to settle. A timed wait right
 // after a step takes that second's place, so the wait counts from the step and a short one can
 // show an animation part of the way through.
-function runStep(run, { action, target }, next) {
+function runStep(run, { action, target }, next, index) {
   run.progress.doing = `running --${action} ${target}`;
   const selector = takesNoSelector.has(action) || isCount(target) ? undefined : target;
   const settle = isTimedWait(next) ? () => Promise.resolve() : () => run.pace.settle();
   const step = () => steps[action]({ ...run, settle }, target);
-  return attempt(run, `--${action}`, target, step, selector);
+  return attempt(
+    run,
+    `step ${index + 1}/${run.request.steps.length} --${action}`,
+    target,
+    step,
+    selector,
+  );
 }
 
 function runSteps(run) {
   const { steps: asked } = run.request;
   return asked.reduce(
-    (earlier, step, index) => earlier.then(() => runStep(run, step, asked[index + 1])),
+    (earlier, step, index) => earlier.then(() => runStep(run, step, asked[index + 1], index)),
     Promise.resolve(),
   );
 }
@@ -178,31 +191,74 @@ async function evaluated(run, expression) {
   return JSON.stringify(value);
 }
 
-function snapshotOf(run) {
-  const { snapshot, of } = run.request;
-  if (!snapshot) return undefined;
-  const scope = of ?? "body";
-  return attempt(
-    run,
-    "--snapshot",
-    scope,
-    async () => {
-      const element = await shown(run, scope);
-      return run.pace.during(() => element.ariaSnapshot({ timeout: stepTimeout }));
-    },
-    scope,
-  );
+async function readTree(run) {
+  const { request, pace } = run;
+  const scope = request.of ?? "body";
+  const root = await shown(run, scope);
+  if (request.targets) {
+    const items = targets(await pace.during(() => root.ariaSnapshotJSON({ timeout: stepTimeout })));
+    run.add("targets", items, items.map(describeTarget));
+  }
+  if (request.snapshot) return pace.during(() => root.ariaSnapshot({ timeout: stepTimeout }));
+  return undefined;
+}
+
+async function failed(run, error) {
+  if (error instanceof PageStalled) throw error;
+  const { page, request } = run;
+  const result = { failure: firstLine(error) };
+  if (error.selector) {
+    const options = await suggest(page, error.selector).catch(() => []);
+    if (options.length) run.add("suggestions", options, options.map(describeTarget));
+  }
+  if (request.snapshot || request.targets) {
+    const matched =
+      request.of &&
+      (await page
+        .locator(request.of)
+        .first()
+        .isVisible()
+        .catch(() => false));
+    const scope = matched ? request.of : "body";
+    const element = page.locator(scope).first();
+    if (request.snapshot)
+      result.snapshot = await element.ariaSnapshot({ timeout: 700 }).catch(() => undefined);
+    if (request.targets) {
+      const items = targets(await element.ariaSnapshotJSON({ timeout: 700 }).catch(() => []));
+      run.add("targets", items, items.map(describeTarget));
+    }
+  }
+  return result;
 }
 
 export async function interact(run) {
   try {
     await runSteps(run);
-    run.progress.doing = "reading --eval and --snapshot";
-    return {
-      evaluated: await evaluated(run, run.request.evaluate),
-      snapshot: await snapshotOf(run),
-    };
+    const { request, progress } = run;
+    progress.doing = "reading the page";
+    const value = await evaluated(run, request.evaluate);
+    if (request.inspect)
+      await attempt(run, "--inspect", request.inspect, () => inspect(run), request.inspect);
+    const snapshot =
+      request.snapshot || request.targets
+        ? await attempt(run, "--snapshot", request.of ?? "body", () => readTree(run), request.of)
+        : undefined;
+    return { evaluated: value, snapshot };
   } catch (error) {
-    return { failure: firstLine(error) };
+    return failed(run, error);
   }
+}
+
+export async function finish(run, result) {
+  let file = run.base + ".png";
+  try {
+    await shoot(run, file);
+  } catch (error) {
+    if (!run.request.of || !error.selector) throw error;
+    if (!result.failure) Object.assign(result, await failed(run, error));
+    file = run.base + "-viewport.png";
+    await shoot({ ...run, request: { ...run.request, of: undefined, fullPage: false } }, file);
+    run.add("fallback", "viewport", ["Saved the viewport because the crop was unavailable."]);
+  }
+  run.files.push(file);
 }

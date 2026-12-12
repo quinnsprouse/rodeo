@@ -92,6 +92,79 @@ test.describe("scripts/capture", () => {
     });
   });
 
+  test("returns selectors and structured layout data without leaking the previous page", async () => {
+    const toggle = 'role=button[name="Switch to dark theme"s]';
+    const { stdout } = await captureWith(
+      "/",
+      "--targets",
+      "--inspect",
+      toggle,
+      "--diagnose",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [
+        {
+          targets: expect.arrayContaining([expect.objectContaining({ selector: toggle })]),
+          inspect: {
+            width: expect.any(Number),
+            ancestors: expect.arrayContaining([expect.objectContaining({ tag: "button" })]),
+            sources: [],
+          },
+          diagnose: { started: true, shifts: expect.any(Array), problems: [] },
+        },
+      ],
+    });
+    const toggled = await captureWith("/", "--click", toggle, "--targets");
+    expect(toggled.stdout).toContain('role=button[name="Switch to light theme"s]');
+  });
+
+  test("suggests only live targets after a failed step and still prints the requested snapshot", async () => {
+    const failure = await captureWith(
+      "/",
+      "--click",
+      'role=button[name="Switch to dark theme"]',
+      "--click",
+      'role=button[name="Switch to ligt theme"]',
+      "--snapshot",
+    ).catch((error: unknown) => error);
+    expect(failure).toMatchObject({
+      code: 1,
+      stdout: expect.stringMatching(
+        /step 2\/2[\s\S]*suggestions\n +role=button\[name="Switch to light theme"s\][\s\S]*snapshot\n/,
+      ),
+    });
+  });
+
+  test("rejects ambiguous actions in strict mode and keeps a viewport when a crop is missing", async () => {
+    const ambiguous = await captureWith("/", "--strict", "--click", "button").catch(
+      (error: unknown) => error,
+    );
+    expect(ambiguous).toMatchObject({
+      code: 1,
+      stdout: expect.stringContaining("matches. Choose one element."),
+    });
+    const missing = await captureWith("/", "--of", "#missing-crop").catch(
+      (error: unknown) => error,
+    );
+    expect(missing).toMatchObject({ code: 1, stdout: expect.stringContaining("-viewport.png") });
+  });
+
+  test("collects page errors even when the diagnostic capture fails", async () => {
+    const broken = await captureWith(
+      "/",
+      "--diagnose",
+      "--eval",
+      'console.error("hydration probe")',
+    ).catch((error: unknown) => error);
+    expect(broken).toMatchObject({
+      code: 1,
+      stdout: expect.stringMatching(/browser errors[\s\S]*diagnose[\s\S]*hydration probe/),
+    });
+  });
+
   test("hydrates in the system theme and advances page time through the full wait", async () => {
     const waited = await captureWith(
       "/",

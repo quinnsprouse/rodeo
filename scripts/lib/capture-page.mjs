@@ -2,8 +2,9 @@ import { join } from "node:path";
 
 import { shotName } from "#tooling/capture-cli";
 import { createClock, firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
+import { diagnose } from "#tooling/capture-diagnostics";
 import { realPace, simulatedPace, watchPage } from "#tooling/capture-settle";
-import { interact, shoot } from "#tooling/capture-steps";
+import { interact, finish } from "#tooling/capture-steps";
 import { watchErrors, watchNetwork } from "#tooling/capture-watch";
 
 const lastFrameHold = 600;
@@ -160,9 +161,10 @@ export function createCapturer({ browser, outputDirectory }) {
   }
 
   async function checkOut(dpr, variant) {
-    const parked = variant.request.video
-      ? undefined
-      : await parkedFor(poolFor(dpr), shapeOf(variant));
+    const parked =
+      variant.request.video || variant.request.diagnose
+        ? undefined
+        : await parkedFor(poolFor(dpr), shapeOf(variant));
     return parked === undefined ? newTab(dpr) : awake(dpr, parked);
   }
 
@@ -209,7 +211,8 @@ export function createCapturer({ browser, outputDirectory }) {
     const base = join(outputDirectory, shotName(request, viewport, scheme));
     const video = `${base}.webm`;
     const pace = request.video ? realPace(page) : simulatedPace(tab, { animates: request.motion });
-    const run = { page, cdp, pace, request, base, files, progress };
+    const run = { page, cdp, pace, request, base, files, progress, origin, add: progress.add };
+    const reportDiagnostics = request.diagnose ? await diagnose(run) : undefined;
 
     progress.doing = "setting the viewport and color scheme";
     await fit(tab, variant);
@@ -220,13 +223,13 @@ export function createCapturer({ browser, outputDirectory }) {
     if (unsettled !== undefined) tab.errors.push(unsettled);
     const result = request.video ? await recorded(run, video) : await interact(run);
     progress.doing = "taking the screenshot";
-    await shoot(run, `${base}.png`);
-    files.push(`${base}.png`);
+    await finish(run, result);
+    await reportDiagnostics?.(unsettled);
     return result;
   }
 
-  async function outcome(tab, variant, files) {
-    const progress = { doing: "starting" };
+  async function outcome(tab, variant, files, add) {
+    const progress = { doing: "starting", add };
     const deadline = deadlineFor(variant.request);
     const work = captureOn(tab, variant, files, progress);
     work.catch(loggedAs("A capture"));
@@ -243,21 +246,28 @@ export function createCapturer({ browser, outputDirectory }) {
     const reported = () => ({ errors: withoutOrigin(tab.errors), notes: withoutOrigin(tab.notes) });
     const label = `${viewport.name} ${scheme}`;
     const files = [];
+    const sections = [];
+    const data = {};
+    function add(title, value, lines) {
+      data[title] = value;
+      sections.push({ title, lines });
+    }
     const clipped = request.fullPage || request.of !== undefined;
     let reusable = true;
     tab.errors.length = 0;
     tab.notes.length = 0;
     tab.network.forget();
     try {
-      const finished = await outcome(tab, variant, files);
+      const finished = await outcome(tab, variant, files, add);
       reusable = finished.reusable && !request.video;
-      return { label, files, ...finished.result, ...reported() };
+      return { label, files, ...finished.result, sections, ...data, ...reported() };
     } catch (error) {
       reusable = !(error instanceof PageStalled);
       if (!reusable && retries > 0) return await captureVariant(variant, retries - 1);
       return { label, files, failure: firstLine(error), ...reported() };
     } finally {
-      if (reusable) giveBack(request.dpr, tab, clipped ? origin + request.route : undefined);
+      if (reusable && !request.diagnose)
+        giveBack(request.dpr, tab, clipped ? origin + request.route : undefined);
       else void tab.page.close().catch(loggedAs("Closing a tab that stalled"));
     }
   }

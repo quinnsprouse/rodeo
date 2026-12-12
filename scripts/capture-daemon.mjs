@@ -97,7 +97,7 @@ async function captured(request) {
     const variants = await capturer.capture(request, origin);
     return {
       status: succeeded(variants) ? 200 : 422,
-      text: report(variants, performance.now() - started),
+      text: report(variants, performance.now() - started, request.json),
     };
   } catch (error) {
     return { status: 500, text: error instanceof Error ? error.message : String(error) };
