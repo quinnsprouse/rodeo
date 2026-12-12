@@ -208,6 +208,7 @@ const rerunOptions = new Set([
   "--origin",
   "--diagnose",
   "--responsive",
+  "--keyboard",
   "--targets",
   "--inspect",
   "--snapshot",

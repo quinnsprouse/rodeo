@@ -157,7 +157,16 @@ async function paintOverlays({ data, views, source }) {
       tag(index, row.x + 10, row.y + 9, clipped ? alert : edge);
     }
   }
-  const layers = { guides, spacing, boxes, grid };
+  function keyboard() {
+    for (const { box, warning, step } of data.order) {
+      if (box.x >= width || box.y >= height || box.x + box.width <= 0 || box.y + box.height <= 0)
+        continue;
+      const color = warning ? alert : edge;
+      frame(box, color);
+      tag(step, box.x + 6, box.y, color);
+    }
+  }
+  const layers = { guides, spacing, boxes, grid, keyboard };
   const result = {};
   for (const view of views) {
     context.drawImage(image, 0, 0, width, height);

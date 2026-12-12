@@ -3,6 +3,8 @@ export const viewUsage = [
   "  --rows <css>          peers inside --of, defaults to direct children",
   "  --target <css>        anchor inside each row, or :scope for the row itself",
   "  --view <list>         annotated copies with guides, boxes, spacing, grid, or all",
+  "  --keyboard [limit]    follow actual Tab stops, flag unseen controls and check for",
+  "                        visible focus styles (80 presses by default, up to 250)",
   "  --responsive [a:b]    scan every CSS width from a to b (320:768 by default) for",
   "                        wrapping, clipping, overflow and hidden or missing scope.",
   "                        With --of, save a pair of images around the first change",
@@ -34,13 +36,21 @@ function responsive(request, value) {
   return undefined;
 }
 
+function keyboard(request, value) {
+  if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 250)
+    return "--keyboard takes a limit of 1 to 250 Tab presses.";
+  request.keyboard = Number(value);
+  return undefined;
+}
+
 export const viewOptions = {
+  "--keyboard": keyboard,
   "--responsive": responsive,
   "--view": views,
   "--grid": grid,
 };
 
-export const defaults = { "--grid": "8", "--responsive": "320:768" };
+export const defaults = { "--grid": "8", "--responsive": "320:768", "--keyboard": "80" };
 
 export function resolveViews(request) {
   const needsLayout = request.layout || request.rows || request.target || request.views;

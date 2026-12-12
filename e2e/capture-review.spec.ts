@@ -32,6 +32,27 @@ function narrowWindow() {
   document.body.replaceChildren(style, label);
 }
 
+function showKeyboard() {
+  const panel = document.createElement("section");
+  panel.id = "panel";
+  const style = document.createElement("style");
+  style.textContent =
+    "#panel button {outline:none;box-shadow:none} #panel button:first-child:focus {outline:2px solid purple}";
+  for (const name of ["Second", "First", "Removed", "Disabled"]) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    if (name === "First") button.tabIndex = 1;
+    if (name === "Removed") button.tabIndex = -1;
+    if (name === "Disabled") button.disabled = true;
+    panel.append(button);
+  }
+  const missing = document.createElement("span");
+  missing.setAttribute("role", "button");
+  missing.textContent = "Unreachable";
+  panel.append(missing);
+  document.body.replaceChildren(style, panel);
+}
+
 test.describe("capture reviews", () => {
   test.describe.configure({ mode: "default" });
   const { captureWith, artifact } = useCapture();
@@ -119,6 +140,42 @@ test.describe("capture reviews", () => {
     expect(widths).toEqual([200, 20]);
     const next = await captureWith("/", "--eval", "innerWidth");
     expect(next.stdout).toContain("eval 1280");
+  });
+
+  test("follows browser tab order and distinguishes a limit from a missed control", async () => {
+    const args = [
+      "/",
+      "--of",
+      "#panel",
+      "--eval",
+      "(" + showKeyboard.toString() + ")()",
+      "--json",
+      "--keyboard",
+    ];
+    const { stdout } = await captureWith(...args);
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      variants: [
+        {
+          keyboard: {
+            stop: "repeat",
+            skipped: ["Unreachable"],
+            unseen: [],
+            excluded: ["Removed"],
+            order: [
+              { step: 1, name: "First", focus: "none detected", warning: true },
+              { step: 2, name: "Second", focus: "outline", warning: false },
+            ],
+          },
+        },
+      ],
+    });
+    expect(existsSync(artifact("home-desktop-light.keyboard.png"))).toBe(true);
+    const limited = await captureWith(...args, "1");
+    const short: unknown = JSON.parse(limited.stdout);
+    expect(short).toMatchObject({
+      variants: [{ keyboard: { stop: "limit", unseen: ["Second"] } }],
+    });
   });
 
   test("replays all saved checkpoints after a restart and writes a test only once", async () => {
