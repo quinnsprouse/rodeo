@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 
 import type { APIRequestContext } from "@playwright/test";
 
+import { axeViolations } from "./accessibility";
 import { appOrigin, evidence } from "./environment";
-import { checkEveryPage, checkEveryRoute } from "./every-page";
+import { checkEveryPage, checkEveryRoute, pageRoutes } from "./every-page";
 import { firstLoadDownloads } from "./first-load";
 import { expect, test } from "./fixtures";
-import { axeViolations, chromePaintedBackground, pageRoutes, structuredData } from "./helpers";
+import { chromePaintedBackground } from "./page-colors";
+import { structuredData } from "./structured-data";
 import { offerWebMcp } from "./web-mcp";
 
 const firstLoadBudgets = [
@@ -89,7 +91,7 @@ test.describe(() => {
           (fields, smallest) =>
             fields
               .filter((field) => Number.parseFloat(getComputedStyle(field).fontSize) < smallest)
-              .map((field) => field.getAttribute("aria-label") ?? field.id ?? field.tagName),
+              .map((field) => field.getAttribute("aria-label") || field.id || field.tagName),
           smallestTextIosLeavesUnzoomed,
         );
 

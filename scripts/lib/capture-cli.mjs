@@ -143,6 +143,14 @@ function set(field) {
   };
 }
 
+export function isNumericTarget(target) {
+  return /^\d+$/.test(target);
+}
+
+export function isTimedWait(candidate) {
+  return candidate?.action === "wait" && isNumericTarget(candidate.target);
+}
+
 function step(action) {
   return (request, target) => {
     request.steps.push({ action, target });

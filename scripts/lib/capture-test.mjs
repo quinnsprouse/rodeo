@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import { testProblem } from "#tooling/capture-cli";
+import { isNumericTarget, isTimedWait, testProblem } from "#tooling/capture-cli";
 import { root, stateDirectory } from "#tooling/capture-endpoint";
 
 function locator(target) {
@@ -19,17 +19,13 @@ function locator(target) {
   );
 }
 
-function timed({ action, target }) {
-  return action === "wait" && /^\d+$/.test(target);
-}
-
 function statement(step) {
   const { action, target } = step;
   const element = locator(target);
   if (action === "shot") return "";
   if (action === "press") return "await page.keyboard.press(" + JSON.stringify(target) + ");";
   if (action === "scroll-to") {
-    if (/^\d+$/.test(target))
+    if (isNumericTarget(target))
       return (
         "await page.evaluate(()=>window.scrollTo({top:" + Number(target) + ',behavior:"instant"}));'
       );
@@ -39,7 +35,7 @@ function statement(step) {
       '.evaluate(node=>node.scrollIntoView({block:"start",behavior:"instant"}));'
     );
   }
-  if (timed(step)) return "await page.clock.runFor(" + Number(target) + ");";
+  if (isTimedWait(step)) return "await page.clock.runFor(" + Number(target) + ");";
   if (action === "expect" || action === "wait")
     return "await expect(" + element + ").toBeVisible();";
   return "await " + element + "." + action + "();";
@@ -58,7 +54,7 @@ function suite(request, viewport, scheme) {
     "test.describe(" + JSON.stringify(viewport.name + " " + scheme) + ",()=>{",
     "test.use(" + JSON.stringify(settings) + ");",
     "test(" + JSON.stringify(title) + ",async({page})=>{",
-    steps.some(timed) ? "await page.clock.install();" : "",
+    steps.some(isTimedWait) ? "await page.clock.install();" : "",
     "await page.goto(" + JSON.stringify(route) + ");",
     ...steps.map(statement),
     "});",

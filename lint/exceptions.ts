@@ -60,11 +60,6 @@ export const exceptions: LintException[] = [
     why: "MotionProvider is the one place that renders LazyMotion, so every m component under it loads its features on demand and honors reduced motion.",
   },
   {
-    files: ["src/hooks/use-web-animation.ts"],
-    rules: ["rodeo/no-manual-memoization"],
-    why: "React runs a ref callback again whenever its identity changes, which would restart the animation, so the hook returns one whose identity is guaranteed instead of left to React Compiler.",
-  },
-  {
     files: ["src/lib/agent-bridge.ts"],
     rules: ["design-system/wrapped-libraries"],
     why: "UI SDK's agent entry is the bridge to WebMCP, not a component, so the kit has nothing to wrap.",

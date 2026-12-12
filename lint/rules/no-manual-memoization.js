@@ -1,17 +1,8 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
+import { keyName, namedImport } from "./ast.js";
+
 const memoizers = new Set(["useMemo", "useCallback", "memo"]);
-
-function importedName(specifier) {
-  if (specifier.type !== "ImportSpecifier") return null;
-  const { imported } = specifier;
-  return imported.type === "Identifier" ? imported.name : imported.value;
-}
-
-function propertyName(key) {
-  if (key.type === "Identifier") return key.name;
-  return key.type === "Literal" ? key.value : null;
-}
 
 export const noManualMemoization = defineRule({
   meta: {
@@ -32,7 +23,7 @@ export const noManualMemoization = defineRule({
       ImportDeclaration(node) {
         if (node.source.value !== "react" || node.importKind === "type") return;
         for (const specifier of node.specifiers) {
-          const name = importedName(specifier);
+          const name = namedImport(specifier);
           if (name === null) reactNamespaces.add(specifier.local.name);
           else if (memoizers.has(name) && specifier.importKind !== "type") {
             context.report({ node: specifier, messageId: "manual", data: { name } });
@@ -48,7 +39,7 @@ export const noManualMemoization = defineRule({
           return;
         }
         for (const property of node.id.properties) {
-          const name = property.type === "Property" ? propertyName(property.key) : null;
+          const name = property.type === "Property" ? keyName(property.key) : null;
           if (memoizers.has(name))
             context.report({ node: property, messageId: "manual", data: { name } });
         }

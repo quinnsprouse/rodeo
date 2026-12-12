@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { shotName } from "#tooling/capture-cli";
+import { isTimedWait, shotName } from "#tooling/capture-cli";
 import { createClock, firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
 import { diagnose } from "#tooling/capture-diagnostics";
 import { motion } from "#tooling/capture-frames";
@@ -20,9 +20,7 @@ const checkInLimit = 5000;
 const parallelCaptures = 4;
 
 function deadlineFor({ steps, responsive: range, keyboard: limit = 0 }) {
-  const waits = steps
-    .filter(({ action, target }) => action === "wait" && /^\d+$/.test(target))
-    .map(({ target }) => Number(target));
+  const waits = steps.filter(isTimedWait).map(({ target }) => Number(target));
   const sampling = range ? (range.to - range.from + 1) * 70 : 0;
   return captureDeadline + sampling + limit * 100 + waits.reduce((total, wait) => total + wait, 0);
 }

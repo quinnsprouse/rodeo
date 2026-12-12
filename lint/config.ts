@@ -239,6 +239,8 @@ export const lintConfig = {
       // why: Plain JavaScript has no types, so the type-aware unsafe-* rules only add noise.
       files: ["**/*.{js,mjs,cjs}"],
       rules: {
+        "no-undef": "error",
+        "import/named": "error",
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",

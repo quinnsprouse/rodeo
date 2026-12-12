@@ -1,6 +1,20 @@
-import { type PolicyTopic, type RejectedProbe } from "./probe";
+import type { PolicyTopic, Probe, RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
+  {
+    name: "an unbound name in a JavaScript tool",
+    rule: "eslint(no-undef)",
+    layer: "scripts/lib",
+    file: "unbound.mjs",
+    source: "export function available(path) { return existsSync(path); }",
+  },
+  {
+    name: "a missing named export in a JavaScript import",
+    rule: "import(named)",
+    layer: "scripts/lib",
+    file: "missing-export.mjs",
+    source: 'import { missing } from "#tooling/project"; export const directory = missing;',
+  },
   {
     name: "a discarded promise whose rejection handler does nothing",
     rule: "landmines(no-silent-catch)",
@@ -78,4 +92,15 @@ try { return fetchItem(); } catch { return 0; }
   },
 ];
 
-export const correctnessProbes: PolicyTopic = { rejected };
+const allowed: Probe[] = [
+  {
+    name: "a JavaScript tool using an imported name and Node and browser globals",
+    layer: "scripts/lib",
+    file: "tool-globals.mjs",
+    source: `import { scratchDirectory as scratch } from "#tooling/project";
+export const directory = process.env.CAPTURE_STATE ?? scratch;
+export function readTitle() { return document.title; }`,
+  },
+];
+
+export const correctnessProbes: PolicyTopic = { rejected, allowed };

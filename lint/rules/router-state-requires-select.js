@@ -1,17 +1,12 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
+import { namedImport } from "./ast.js";
+
 const router = "@tanstack/react-router";
 const examples = {
   useRouterState: "useRouterState({ select: (state) => state.location.pathname })",
   useMatches: "useMatches({ select: (matches) => matches.at(-1)?.routeId })",
 };
-
-function importedName(specifier) {
-  if (specifier.type !== "ImportSpecifier") return null;
-  return specifier.imported.type === "Identifier"
-    ? specifier.imported.name
-    : specifier.imported.value;
-}
 
 function propertyName(property) {
   if (property.type !== "Property" || property.computed) return null;
@@ -45,7 +40,7 @@ export const routerStateRequiresSelect = defineRule({
       ImportDeclaration(node) {
         if (node.source.value !== router || node.importKind === "type") return;
         for (const specifier of node.specifiers) {
-          const name = importedName(specifier);
+          const name = namedImport(specifier);
           if (name !== null && Object.hasOwn(examples, name)) hooks.set(specifier.local.name, name);
         }
       },

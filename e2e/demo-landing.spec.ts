@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { useCapture } from "./capture";
 import { appOrigin as origin } from "./environment";
 import { expect, test } from "./fixtures";
-import { structuredData } from "./helpers";
+import { structuredData } from "./structured-data";
 import { callTool, openWithWebMcp } from "./web-mcp";
 
 test.describe("recording the check schedule", () => {

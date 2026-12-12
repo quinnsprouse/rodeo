@@ -1,3 +1,5 @@
+import { namedImport } from "./ast.js";
+
 export function definitionsOf(context, identifier) {
   const reference = context.sourceCode
     .getScope(identifier)
@@ -17,20 +19,13 @@ export function unwrap(node) {
   return wrappers.has(node.type) ? unwrap(node.expression) : node;
 }
 
-function importedName(specifier) {
-  if (specifier.type !== "ImportSpecifier") return null;
-  return specifier.imported.type === "Identifier"
-    ? specifier.imported.name
-    : specifier.imported.value;
-}
-
 function importsFromReact(definition, imported) {
   const declaration = definition.node.parent;
   return (
     definition.type === "ImportBinding" &&
     declaration?.source?.value === "react" &&
     declaration.importKind !== "type" &&
-    importedName(definition.node) === imported
+    namedImport(definition.node) === imported
   );
 }
 
