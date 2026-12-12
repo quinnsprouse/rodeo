@@ -80,6 +80,10 @@ test("a browser agent can read the visit but only a person can sign again", asyn
     await callTool(page, "act", { steps: [{ ref: "Sign again", action: "press" }] }),
   ).toMatchObject({ ok: false });
   expect(requests).toEqual([]);
+  const signed = page.waitForResponse((response) => response.url().includes("/_serverFn/"));
   await page.getByRole("button", { name: "Sign again" }).click();
-  await expect.poll(() => requests.length).toBe(1);
+  const response = await signed;
+  expect(response.status()).toBe(200);
+  expect(await response.text()).toContain(signature);
+  expect(requests).toHaveLength(1);
 });

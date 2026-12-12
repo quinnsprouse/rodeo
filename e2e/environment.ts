@@ -22,6 +22,7 @@ function portFrom(value = String(defaultPort)) {
   return port;
 }
 
+export const evidence = process.env.RODEO_EVIDENCE;
 export const appOrigin = originOf(e2eEnv.VITE_APP_URL);
 export const serverEnv = Object.fromEntries(
   Object.entries(e2eEnv).filter(([name]) => !name.startsWith("VITE_")),

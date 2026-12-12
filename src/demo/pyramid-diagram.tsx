@@ -2,6 +2,7 @@ import type { ComponentType, Ref } from "react";
 
 import type { StickerProps } from "@/components/stickers/frame";
 import {
+  BrowserTestsSticker,
   CodebaseSticker,
   HumanReviewSticker,
   ProseSticker,
@@ -13,7 +14,7 @@ import type { Playback } from "@/hooks/use-play-on-view";
 import { cn } from "@/lib/utils";
 
 const pyramidWidth = 320;
-const viewBox = `0 0 ${pyramidWidth} 252`;
+const viewBox = `0 0 ${pyramidWidth} 319`;
 
 const pyramidLayers: {
   name: string;
@@ -24,39 +25,47 @@ const pyramidLayers: {
 }[] = [
   {
     name: "Codebase",
-    detail: "One-way imports, theme tokens, server-only files.",
+    detail: "One-way imports and shared UI.",
     shape:
-      "M18.5 0 L301.5 0 A9 9 0 0 1 308.58 14.55 L282.7 47.55 A9 9 0 0 1 275.62 51 L44.38 51 A9 9 0 0 1 37.3 47.55 L11.42 14.55 A9 9 0 0 1 18.5 0 Z",
+      "M16.25 0 H303.75 A9 9 0 0 1 311.87 12.88 L296.11 45.88 A9 9 0 0 1 287.99 51 H32.01 A9 9 0 0 1 23.89 45.88 L8.13 12.88 A9 9 0 0 1 16.25 0 Z",
     fill: "fill-primary",
     Sticker: CodebaseSticker,
   },
   {
     name: "Static analysis",
-    detail: "Most errors name the fix.",
+    detail: "Catch mistakes on each edit.",
     shape:
-      "M58.5 67 L261.5 67 A9 9 0 0 1 268.58 81.55 L242.7 114.55 A9 9 0 0 1 235.62 118 L84.38 118 A9 9 0 0 1 77.3 114.55 L51.42 81.55 A9 9 0 0 1 58.5 67 Z",
-    fill: "fill-primary/55",
+      "M48.25 67 H271.75 A9 9 0 0 1 279.87 79.88 L264.11 112.88 A9 9 0 0 1 255.99 118 H64.01 A9 9 0 0 1 55.89 112.88 L40.13 79.88 A9 9 0 0 1 48.25 67 Z",
+    fill: "fill-primary/75",
     Sticker: StaticAnalysisSticker,
   },
   {
-    name: "Prose",
-    detail: "How to show work and ask for help.",
+    name: "Verification",
+    detail: "Replay the steps in a browser.",
     shape:
-      "M98.5 134 L221.5 134 A9 9 0 0 1 228.58 148.55 L202.7 181.55 A9 9 0 0 1 195.62 185 L124.38 185 A9 9 0 0 1 117.3 181.55 L91.42 148.55 A9 9 0 0 1 98.5 134 Z",
+      "M80.25 134 H239.75 A9 9 0 0 1 247.87 146.88 L232.11 179.88 A9 9 0 0 1 223.99 185 H96.01 A9 9 0 0 1 87.89 179.88 L72.13 146.88 A9 9 0 0 1 80.25 134 Z",
+    fill: "fill-primary/50",
+    Sticker: BrowserTestsSticker,
+  },
+  {
+    name: "Prose",
+    detail: "Tell the agent what to show.",
+    shape:
+      "M112.25 201 H207.75 A9 9 0 0 1 215.87 213.88 L200.11 246.88 A9 9 0 0 1 191.99 252 H128.01 A9 9 0 0 1 119.89 246.88 L104.13 213.88 A9 9 0 0 1 112.25 201 Z",
     fill: "fill-primary/25",
     Sticker: ProseSticker,
   },
   {
     name: "Human review",
-    detail: "Whether the feature makes sense.",
+    detail: "Decide if the change feels right.",
     shape:
-      "M138.5 201 L181.5 201 A9 9 0 0 1 188.58 215.55 L167.08 242.97 A9 9 0 0 1 152.92 242.97 L131.42 215.55 A9 9 0 0 1 138.5 201 Z",
+      "M144.25 268 H175.75 A9 9 0 0 1 183.87 280.88 L168.12 313.88 A9 9 0 0 1 151.88 313.88 L136.13 280.88 A9 9 0 0 1 144.25 268 Z",
     fill: "fill-neutral-4",
     Sticker: HumanReviewSticker,
   },
 ];
 
-const layerSteps = ["delay-0", "delay-90", "delay-180", "delay-270"];
+const layerSteps = ["delay-0", "delay-90", "delay-180", "delay-270", "delay-360"];
 const entranceDuration = 700;
 const entranceBeats = [entranceDuration];
 
@@ -74,7 +83,7 @@ const focusMotion =
 
 const sizes = {
   full: {
-    root: "flex flex-col gap-xl sm:flex-row sm:items-start",
+    root: "flex flex-col items-center gap-xl sm:flex-row sm:items-start",
     pyramid: "w-full max-w-[320px]",
     list: "gap-m",
     row: "sm:h-[51px]",

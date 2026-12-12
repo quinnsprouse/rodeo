@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,13 +21,9 @@ export const daemonScript = join(root, "scripts/capture-daemon.mjs");
 
 const daemonSources = [
   "scripts/capture-daemon.mjs",
-  "scripts/lib/capture-cli.mjs",
-  "scripts/lib/capture-clock.mjs",
-  "scripts/lib/capture-endpoint.mjs",
-  "scripts/lib/capture-page.mjs",
-  "scripts/lib/capture-settle.mjs",
-  "scripts/lib/capture-steps.mjs",
-  "scripts/lib/capture-watch.mjs",
+  ...readdirSync(join(root, "scripts/lib"))
+    .filter((name) => /^capture-.*\.mjs$/.test(name))
+    .map((name) => join("scripts/lib", name)),
   "scripts/lib/server.mjs",
 ];
 

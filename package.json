@@ -9,9 +9,11 @@
   "scripts": {
     "dev": "vp dev",
     "build": "tsc -b tsconfig.app.json && vp build --logLevel error",
+    "build:e2e": "tsc -b && vp build --mode e2e --logLevel error",
     "preview": "vp preview",
     "start": "node .output/server/index.mjs",
     "capture": "scripts/capture",
+    "verify": "node scripts/verify.mjs",
     "fonts": "node scripts/fonts/generate.mjs",
     "prepare": "node scripts/setup.mjs",
     "setup": "node scripts/setup.mjs",
@@ -71,6 +73,7 @@
     "nitro": "^3.0.260903-beta",
     "outtrue": "0.6.0",
     "oxlint-plugin-react-doctor": "0.9.23",
+    "pngjs": "^7.0.0",
     "react-doctor": "0.9.23",
     "typescript": "^7.0.2",
     "vite-plus": "1.8.0"

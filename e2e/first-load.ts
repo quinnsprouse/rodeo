@@ -1,6 +1,7 @@
 import type { Browser, Page, Request } from "@playwright/test";
 
 import { expect } from "./fixtures";
+import { recordLoad } from "./load-evidence";
 
 const assetKinds = [
   { kind: "JavaScript", contentType: "javascript", resourceType: "script" },
@@ -55,12 +56,12 @@ async function download(request: Request) {
 export async function firstLoadDownloads(
   browser: Browser,
   url: string,
-  prepare: (page: Page) => Promise<void> = () => Promise.resolve(),
+  { prepare, capture }: { prepare?: (page: Page) => Promise<void>; capture?: boolean } = {},
 ) {
   const firstVisit = await browser.newContext();
   try {
     const page = await firstVisit.newPage();
-    await prepare(page);
+    await prepare?.(page);
     const appOrigin = new URL(url).origin;
     const requests = watchAssetRequests(page, appOrigin);
     const document = await page.goto(url);
@@ -82,7 +83,11 @@ export async function firstLoadDownloads(
     const downloads = await Promise.all(fromTheApp.map(download));
     // why: Playwright reports a negative body size for a response the browser's cache answered,
     // which would subtract from the total.
-    return downloads.filter((asset) => asset !== undefined).filter(({ bytes }) => bytes > 0);
+    const assets = downloads
+      .filter((asset) => asset !== undefined)
+      .filter(({ bytes }) => bytes > 0);
+    if (capture) await recordLoad(page, assets);
+    return assets;
   } finally {
     await firstVisit.close();
   }

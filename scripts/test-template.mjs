@@ -14,25 +14,29 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parse } from "node-html-parser";
-
-import { addTheExampleFeature, holdTheExampleFeature } from "#tooling/example-feature";
 import { hermeticGitEnv } from "#tooling/git-env";
-import { reservePort, startBuiltServer } from "#tooling/server";
+import { reservePort } from "#tooling/server";
+import * as template from "#tooling/template-builds";
 
 const repoRoot = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 const appRoot = mkdtempSync(join(tmpdir(), "rodeo-template-"));
 const artifactRoot = join(repoRoot, "test-results", "starter-journey");
-const journeyLog = join(artifactRoot, "journey.log");
+const workingRoot = join(appRoot, ".scratch", "starter-journey");
+const journeyLog = join(workingRoot, "journey.log");
 const keepTemplate = process.env.KEEP_TEMPLATE_TEST === "1";
 const npmExecPath = process.env.npm_execpath;
-const appEnv = { ...hermeticGitEnv(), CI: "1", E2E_PORT: String(await reservePort()) };
+const appEnv = {
+  ...hermeticGitEnv(),
+  CI: "1",
+  E2E_PORT: String(await reservePort()),
+  CAPTURE_STATE: join(appRoot, ".scratch", "capture"),
+};
 let phase = "with the demo";
 let currentCommand = "initialization";
 let succeeded = false;
 
 rmSync(artifactRoot, { force: true, recursive: true });
-mkdirSync(artifactRoot, { recursive: true });
+mkdirSync(workingRoot, { recursive: true });
 
 function log(message) {
   appendFileSync(journeyLog, `${message}\n`);
@@ -109,20 +113,9 @@ function assertCleanTree() {
   assert.equal(run("git", ["status", "--porcelain=v1"], { capture: true }).stdout, "");
 }
 
-async function servedHome(logName) {
+function servedHome(logName, whileServing) {
   startStep(`start the built server and request / (log: ${logName})`);
-  const server = await startBuiltServer({ root: appRoot, logFile: join(artifactRoot, logName) });
-  try {
-    const response = await fetch(server.origin);
-    const html = parse(await response.text());
-    return {
-      status: response.status,
-      main: html.querySelector("main#main"),
-      siteName: html.querySelector('meta[property="og:site_name"]')?.getAttribute("content"),
-    };
-  } finally {
-    await server.stop();
-  }
+  return template.servedHome(appRoot, join(workingRoot, logName), whileServing);
 }
 
 function copyTheTemplate() {
@@ -256,9 +249,7 @@ function proveTheIgnoredPaths() {
 }
 
 async function proveThePushGate() {
-  runNpm(["run", "test:e2e:install"]);
-  runGitHook("pre-push");
-  assert.equal(existsSync(join(appRoot, ".output", "server", "index.mjs")), true);
+  template.provePushBuild(appRoot, runNpm, runGitHook);
   const home = await servedHome("production-server.log");
   assert.equal(home.status, 200);
   assert.ok(home.main, "The home page renders no main#main.");
@@ -269,7 +260,9 @@ async function proveTheStarterWithoutTheDemo() {
   run(process.execPath, ["scripts/remove-demo.mjs"]);
   runNpm(["run", "check:push"]);
 
-  const home = await servedHome("starter-server.log");
+  const home = await servedHome("starter-server.log", (origin) =>
+    template.recordThemeTest(origin, run),
+  );
   assert.equal(home.status, 200);
   assert.ok(home.siteName, "The starter home names no og:site_name.");
   assert.ok(
@@ -279,6 +272,7 @@ async function proveTheStarterWithoutTheDemo() {
 }
 
 function collectFailureEvidence(error) {
+  cpSync(workingRoot, artifactRoot, { recursive: true });
   const status = spawnSync("git", ["status", "--porcelain=v1"], {
     cwd: appRoot,
     encoding: "utf8",
@@ -322,11 +316,10 @@ try {
 
   if (hasDemo) {
     startPhase("after demo removal");
-    const exampleFeature = holdTheExampleFeature(appRoot, artifactRoot);
+    const exampleFeature = template.holdExample(appRoot, workingRoot);
     await proveTheStarterWithoutTheDemo();
     startPhase("with an example feature");
-    addTheExampleFeature(appRoot, exampleFeature);
-    runNpm(["run", "check:push"]);
+    template.proveExampleFeature(appRoot, exampleFeature, runNpm);
   }
 
   succeeded = true;
@@ -340,6 +333,5 @@ try {
     if (!succeeded) console.log(`Failure evidence: ${artifactRoot}`);
   } else {
     rmSync(appRoot, { force: true, recursive: true });
-    rmSync(artifactRoot, { force: true, recursive: true });
   }
 }

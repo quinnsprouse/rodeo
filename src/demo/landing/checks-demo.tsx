@@ -62,7 +62,7 @@ export function ChecksDemo({ className }: { className?: string }) {
       <TabsList
         aria-label="When Rodeo checks"
         {...excludeFromMarkdown}
-        className="relative flex rounded-full bg-muted p-xxs"
+        className="relative -mx-xs flex rounded-full bg-muted p-xxs"
       >
         {scenarios.map((scenario) => (
           <TabsTab

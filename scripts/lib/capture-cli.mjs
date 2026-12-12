@@ -1,35 +1,51 @@
+import { defaults, resolveViews, viewOptions, viewUsage } from "#tooling/capture-views";
+
 const viewportPresets = { desktop: [1280, 800], tablet: [768, 1024], mobile: [390, 844] };
 const schemeChoices = { light: ["light"], dark: ["dark"], both: ["light", "dark"] };
 
 export const usage = `scripts/capture <route> [options]
+scripts/capture --again <name> [options]
 
 Screenshots a route from a warm dev server and reports the browser's errors.
 Prints the path of each file. Exits 1 when the page reports an error.
-A screenshot shows the page one second after it loads. That second and every
-wait are simulated, so they cost no time.
+Still captures simulate one second after loading and any waits. Videos and
+frame sheets run in real time.
 
   --viewport <list>     desktop (1280x800), tablet (768x1024), mobile (390x844),
                         or <width>x<height>, comma-separated for several
   --scheme <scheme>     light, dark, or both
   --full                the whole page, not only the viewport
   --of <selector>       only this element
-  --motion              keep animations running; the default asks for reduced motion.
-                        A screenshot shows where an animation ends up, not a moment
-                        part of the way through it. Use --video to watch it move
+  --motion              allow motion while the page settles. The default requests
+                        reduced motion. Use --frames or --video to see it move
   --dpr <number>        device pixel ratio, default 1
   --video               also record the page loading and the steps as a .webm, in real
                         time, with animations running and a pointer on each action
 
-Steps run in the order given, before the screenshot. The page gets a simulated
-second to settle after each one, unless a timed --wait comes next, which then
-counts from that step:
+Steps run in order before the screenshot. For stills, the page gets a simulated
+second after each action. A timed --wait after an action replaces that second.
   --scroll-to <target>  a selector, or a pixel offset from the top
   --click <selector>
   --hover <selector>
   --press <key>         a key such as Tab or Enter
   --wait <target>       a selector, or a number of milliseconds to simulate
   --shot <label>        screenshot now as well, to show a before and an after
+  --expect <selector>   require one visible element at this step (also used by --test)
 
+  --save <name>         save a new baseline of steps, shots, focus and accessible state
+                        (strict targets, no query strings, --eval, --video or --frames)
+  --again <name>        repeat all actions. Review differences per shot. Pass --origin
+                        again for an external server. Changes alone exit successfully
+  --test <name>         export to a new test in scratch or to e2e/<name>.spec.ts
+                        after --expect verifies the outcome of the last action
+
+${viewUsage}
+
+  --targets             list interactive controls with reusable role selectors and state
+  --strict              reject ambiguous targets instead of using the first match
+  --inspect <selector>  show box, type, parent spacing, hit test and available local source
+  --diagnose            report hydration, slow requests, layout shifts and browser stacks
+  --json                print one structured result including file paths
   --snapshot            print the page's elements by role and name, to find selectors
                         and to check text without reading an image
   --eval <expression>   print the value of a JavaScript expression from the page
@@ -39,16 +55,20 @@ counts from that step:
   --stop                stop the background browser and dev server
   --help
 
-Selectors are Playwright selectors: css, text=Copy, role=button[name="Copy"].`;
+Use Playwright selectors like css=button, text=Copy or role=button[name="Copy"].
+Save only actions safe to repeat. Captures can include private app data.`;
 
-export function usageError(problem) {
+export function usageError(problem, json = false) {
+  if (json) return JSON.stringify({ ok: false, error: problem });
   return `${problem}\nRun scripts/capture --help for the options.`;
 }
 
 function viewportNamed(name) {
-  const preset = viewportPresets[name];
+  const preset = Object.hasOwn(viewportPresets, name) ? viewportPresets[name] : undefined;
   const [width, height] = preset ?? (/^\d+x\d+$/.test(name) ? name.split("x").map(Number) : []);
-  return width > 0 && height > 0 ? { name, width, height } : undefined;
+  return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0
+    ? { name, width, height }
+    : undefined;
 }
 
 function setViewports(request, value) {
@@ -77,7 +97,10 @@ function setDpr(request, value) {
 
 function setOrigin(request, value) {
   if (!URL.canParse(value)) return `--origin takes a URL, but got "${value}".`;
-  request.origin = new URL(value).origin;
+  const url = new URL(value);
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    return "--origin takes a URL with http or https.";
+  request.origin = url.origin;
   return undefined;
 }
 
@@ -91,6 +114,26 @@ function setName(request, value) {
   const problem = labelProblem("--name", value);
   if (problem === undefined) request.name = value;
   return problem;
+}
+
+function named(field) {
+  return (request, value) => {
+    if (!/^[a-zA-Z0-9][\w-]{0,63}$/.test(value))
+      return (
+        "--" +
+        field +
+        " needs a name of 1–64 letters, numbers, dashes or underscores starting with a letter or number."
+      );
+    request[field] = value;
+    return undefined;
+  };
+}
+
+function setTest(request, value) {
+  if (!/^(?:e2e\/[\w-]+\.spec\.ts|[\w-]+)$/.test(value))
+    return "--test needs a name or e2e/<name>.spec.ts.";
+  request.test = value;
+  return undefined;
 }
 
 function set(field) {
@@ -112,20 +155,33 @@ function shotStep(request, label) {
 }
 
 const flags = {
+  "--layout": set("layout"),
   "--full": set("fullPage"),
   "--motion": set("motion"),
   "--video": set("video"),
   "--snapshot": set("snapshot"),
+  "--strict": set("strict"),
+  "--targets": set("targets"),
+  "--diagnose": set("diagnose"),
+  "--json": set("json"),
 };
 
 const options = {
+  ...viewOptions,
+  "--rows": set("rows"),
+  "--target": set("target"),
   "--viewport": setViewports,
   "--scheme": setSchemes,
   "--dpr": setDpr,
   "--origin": setOrigin,
   "--name": setName,
+  "--save": named("save"),
+  "--again": named("again"),
+  "--test": setTest,
+  "--expect": step("expect"),
   "--of": set("of"),
   "--eval": set("evaluate"),
+  "--inspect": set("inspect"),
   "--scroll-to": step("scroll-to"),
   "--click": step("click"),
   "--hover": step("hover"),
@@ -145,13 +201,69 @@ function applyArgument(request, argument, rest) {
   }
   if (Object.hasOwn(flags, argument)) return flags[argument](request, true);
   if (!Object.hasOwn(options, argument)) return `Unknown option ${argument}.`;
-  const value = rest.shift();
+  const optional =
+    Object.hasOwn(defaults, argument) &&
+    (!rest.length || rest[0].startsWith("--") || rest[0].startsWith("/"));
+  if (
+    !optional &&
+    rest[0]?.startsWith("--") &&
+    (Object.hasOwn(options, rest[0]) || Object.hasOwn(flags, rest[0]))
+  )
+    return argument + " needs a value.";
+  const value = optional ? defaults[argument] : rest.shift();
   return value === undefined ? `${argument} needs a value.` : options[argument](request, value);
 }
 
+const rerunOptions = new Set([
+  "--again",
+  "--expect",
+  "--test",
+  "--json",
+  "--origin",
+  "--diagnose",
+  "--responsive",
+  "--keyboard",
+  "--targets",
+  "--inspect",
+  "--snapshot",
+  "--layout",
+  "--grid",
+  "--view",
+  "--rows",
+  "--target",
+]);
+
+export function testProblem({ steps, test }) {
+  if (!test) return undefined;
+  const last = steps.findLast(({ action }) => action !== "shot" && action !== "wait");
+  return last?.action === "expect"
+    ? undefined
+    : "--test needs an explicit --expect <selector> after the last action.";
+}
+
+function recordingProblem(request, asked) {
+  if (request.again) {
+    const invalid = asked.find((argument) => !rerunOptions.has(argument));
+    if (invalid) return "--again reuses the saved route and steps. Remove " + invalid + ".";
+    return undefined;
+  }
+  if (!request.save && !request.test) return undefined;
+  if (request.evaluate !== undefined)
+    return "Cannot save or export --eval. Use interaction steps instead.";
+  if (request.video || request.frames) return "Use still captures for --save and --test.";
+  const shots = request.steps.filter((s) => s.action === "shot").map((s) => s.target);
+  if (new Set(shots).size !== shots.length) return "Use a unique --shot label for each checkpoint.";
+  if (request.save && request.name) return "Use --save without --name.";
+  if (new Set(request.viewports.map((v) => v.name)).size !== request.viewports.length)
+    return "Each saved viewport must have a unique name.";
+  if (/[?#]/.test(request.route))
+    return "Use a route without queries or fragments for saved captures and tests.";
+  return testProblem(request);
+}
+
 export function parseCapture(args) {
-  const command = args.map((argument) => commands[argument]).find(Boolean);
-  if (command !== undefined) return { command };
+  const command = args.find((argument) => Object.hasOwn(commands, argument));
+  if (command !== undefined) return { command: commands[command] };
 
   const request = {
     route: undefined,
@@ -165,14 +277,19 @@ export function parseCapture(args) {
     steps: [],
   };
   const rest = [...args];
+  const asked = [];
   while (rest.length > 0) {
+    asked.push(rest[0]);
     const problem = applyArgument(request, rest.shift(), rest);
     if (problem !== undefined) return { error: problem };
   }
-  if (!request.route?.startsWith("/")) {
+  if (!request.again && !request.route?.startsWith("/")) {
     return { error: "Name the route to capture, starting with a slash, such as /." };
   }
-  if (request.video) request.motion = true;
+  const problem = resolveViews(request) ?? recordingProblem(request, asked);
+  if (problem) return { error: problem };
+  if (request.video || request.frames) request.motion = true;
+  if (request.save || request.test) request.strict = true;
   return { request };
 }
 
@@ -186,33 +303,4 @@ function routeSlug(route) {
 
 export function shotName({ route, name }, viewport, scheme) {
   return [routeSlug(route), viewport.name, scheme, name].filter(Boolean).join("-");
-}
-
-function indented(text) {
-  return text.split("\n").map((line) => `  ${line}`);
-}
-
-function variantLines(variant, labelled) {
-  const label = labelled ? `${variant.label}: ` : "";
-  const lines = [];
-  if (variant.failure !== undefined) lines.push(`${label}failed. ${variant.failure}`);
-  if (variant.errors.length > 0) {
-    lines.push(`${label}browser errors`, ...variant.errors.map((error) => `  ${error}`));
-  }
-  lines.push(...(variant.notes ?? []).map((note) => `${label}note: ${note}`));
-  if (variant.evaluated !== undefined) lines.push(`${label}eval ${variant.evaluated}`);
-  if (variant.snapshot !== undefined) lines.push(`${label}snapshot`, ...indented(variant.snapshot));
-  return lines;
-}
-
-export function succeeded(variants) {
-  return variants.every(({ failure, errors }) => failure === undefined && errors.length === 0);
-}
-
-export function report(variants, elapsed) {
-  const labelled = variants.length > 1;
-  const files = variants.flatMap((variant) => variant.files);
-  const details = variants.flatMap((variant) => variantLines(variant, labelled));
-  const summary = succeeded(variants) ? "no browser errors" : "see the errors above";
-  return [...files, ...details, `${summary}, ${Math.round(elapsed)} ms`].join("\n");
 }

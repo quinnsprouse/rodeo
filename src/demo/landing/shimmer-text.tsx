@@ -1,23 +1,15 @@
-import { useMotionPaused } from "@/demo/landing/use-motion-paused";
-import { cn } from "@/lib/utils";
+import { useRef } from "react";
 
-export function ShimmerText({
-  text,
-  shimmering = true,
-  className,
-}: {
-  text: string;
-  shimmering?: boolean;
-  className?: string | undefined;
-}) {
-  const paused = useMotionPaused();
+import { useAutoplay } from "@/demo/landing/use-autoplay";
+
+export function ShimmerText({ text }: { text: string }) {
+  const label = useRef<HTMLSpanElement>(null);
+  const { autoplay } = useAutoplay(label);
 
   return (
-    <span className={cn("relative inline-block", className)}>
+    <span ref={label} className="relative inline-block">
       {text}
-      {shimmering && !paused && (
-        <span aria-hidden="true" data-text={text} className="shimmer-window" />
-      )}
+      {autoplay && <span aria-hidden="true" data-text={text} className="shimmer-window" />}
     </span>
   );
 }

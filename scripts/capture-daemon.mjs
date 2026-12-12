@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { parseCapture, report, succeeded, usage, usageError } from "#tooling/capture-cli";
+import { parseCapture, usage, usageError } from "#tooling/capture-cli";
 import { loggedAs } from "#tooling/capture-clock";
 import {
   argumentSeparator,
@@ -14,6 +14,7 @@ import {
   startLock,
   stateDirectory,
 } from "#tooling/capture-endpoint";
+import { report, succeeded } from "#tooling/capture-report";
 import { startDevServer } from "#tooling/server";
 
 const idleTimeout = 20 * 60_000;
@@ -89,26 +90,37 @@ async function shutdown() {
   process.exit(0);
 }
 
-async function captured(request) {
+async function captured(options) {
   const started = performance.now();
   try {
+    const history =
+      options.save || options.again || options.test
+        ? await import("#tooling/capture-history")
+        : undefined;
+    const session = history?.prepare(options);
+    const request = session?.request ?? options;
     const origin = request.origin ?? (await devServer()).origin;
     const { capturer } = await launched;
     const variants = await capturer.capture(request, origin);
+    const details = history ? await history.complete(session, variants) : {};
     return {
       status: succeeded(variants) ? 200 : 422,
-      text: report(variants, performance.now() - started),
+      text: report(variants, performance.now() - started, request.json, details),
     };
   } catch (error) {
-    return { status: 500, text: error instanceof Error ? error.message : String(error) };
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      status: 500,
+      text: options.json ? JSON.stringify({ ok: false, error: message }) : message,
+    };
   }
 }
 
-function outcome({ command, error, request }) {
+function outcome({ command, error, request }, json) {
   if (command === "help") return { status: 200, text: usage };
   if (command === "stop") return { status: 200, text: "stopped" };
   if (command === "ping" || command === "warm") return { status: 200, text: "ready" };
-  if (error !== undefined) return { status: 400, text: usageError(error) };
+  if (error !== undefined) return { status: 400, text: usageError(error, json) };
   return captured(request);
 }
 
@@ -121,8 +133,9 @@ async function respond(body, request, response) {
     await shutdown();
     return;
   }
-  const parsed = parseCapture(body.split(argumentSeparator).filter((argument) => argument !== ""));
-  const { status, text } = await outcome(parsed);
+  const args = body.split(argumentSeparator).filter((argument) => argument !== "");
+  const parsed = parseCapture(args);
+  const { status, text } = await outcome(parsed, args.includes("--json"));
   response.writeHead(status, { "content-type": "text/plain; charset=utf-8" }).end(`${text}\n`);
   if (parsed.command === "stop") await shutdown();
 }

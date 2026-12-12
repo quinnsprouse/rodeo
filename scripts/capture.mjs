@@ -151,11 +151,14 @@ async function reply(args, { command, request: capture }) {
 async function main(args) {
   const parsed = parseCapture(args);
   if (parsed.command === "help") return { status: 200, text: `${usage}\n` };
-  if (parsed.error !== undefined) return { status: 400, text: `${usageError(parsed.error)}\n` };
+  if (parsed.error !== undefined)
+    return { status: 400, text: `${usageError(parsed.error, args.includes("--json"))}\n` };
   try {
     return await reply(args, parsed);
   } catch (error) {
-    return { status: 500, text: `${error instanceof Error ? error.message : String(error)}\n` };
+    const message = error instanceof Error ? error.message : String(error);
+    const body = parsed.request?.json ? JSON.stringify({ ok: false, error: message }) : message;
+    return { status: 500, text: body + "\n" };
   }
 }
 

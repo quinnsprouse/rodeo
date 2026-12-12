@@ -33,7 +33,7 @@ export const tasks = {
     },
   },
   "verify:build": {
-    command: ["tsc -b", "vp build --mode e2e --logLevel error"],
+    command: "npm run build:e2e",
     dependsOn: ["verify:fast"],
     cache: {
       input: verificationInputs,

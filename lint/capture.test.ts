@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
-import { parseCapture, report, shotName, succeeded } from "#tooling/capture-cli";
+import { parseCapture, shotName } from "#tooling/capture-cli";
+import { PageStalled } from "#tooling/capture-clock";
+import { compare, evidence } from "#tooling/capture-diff";
+import { report, succeeded } from "#tooling/capture-report";
+import { simulatedPace } from "#tooling/capture-settle";
+import { interact } from "#tooling/capture-steps";
 
 const desktop = { name: "desktop", width: 1280, height: 800 };
 const mobile = { name: "mobile", width: 390, height: 844 };
@@ -100,6 +105,30 @@ describe("scripts/capture arguments", () => {
     { args: ["/", "--scheme", "sepia"], reason: "--scheme takes light, dark, or both" },
     { args: ["/", "--dpr", "9"], reason: "--dpr takes a number from 1 to 3" },
     { args: ["/", "--origin", "not a url"], reason: "--origin takes a URL" },
+    { args: ["/", "--save", "../escape"], reason: "--save needs a name" },
+    { args: ["/", "--save", "trip", "--eval", "window.name"], reason: "Cannot save" },
+    { args: ["/?user=private", "--save", "trip"], reason: "without queries" },
+    { args: ["/", "--save", "trip", "--video"], reason: "still captures" },
+    { args: ["/", "--save", "trip", "--shot", "x", "--shot", "x"], reason: "unique --shot" },
+    { args: ["/", "--again", "trip"], reason: "--again reuses" },
+    { args: ["--again", "trip", "--click", "#extra"], reason: "--again reuses" },
+    { args: ["/", "--test", "../trip"], reason: "--test needs a name" },
+    { args: ["/", "--test", "trip"], reason: "--test needs an explicit --expect" },
+    ...["click", "hover", "press", "scroll-to"].map((action) => ({
+      args: ["/", "--expect", "main", "--" + action, "Tab", "--shot", "after", "--test", "trip"],
+      reason: "after the last action",
+    })),
+    { args: ["/", "--responsive", "420:320"], reason: "--responsive takes" },
+    { args: ["/", "--responsive", "300:4000"], reason: "--responsive takes" },
+    { args: ["/", "--keyboard", "0"], reason: "--keyboard takes" },
+    { args: ["/", "--frames", "300,40"], reason: "--frames takes" },
+    { args: ["/", "--frames", "0,5001"], reason: "--frames takes" },
+    { args: ["/", "--frames", "--video"], reason: "Use --frames" },
+    { args: ["/", "--view", "nothing"], reason: "--view takes" },
+    { args: ["/", "--grid", "0"], reason: "--grid takes" },
+    { args: ["/", "--viewport", "constructor"], reason: "--viewport takes" },
+    { args: ["/", "--origin", "file:///tmp"], reason: "--origin takes" },
+    { args: ["/", "--expect", "--json"], reason: "--expect needs a value" },
     { args: ["/", "--name", "../escape"], reason: "--name takes letters" },
     { args: ["/", "--shot", "../escape"], reason: "--shot takes letters" },
   ])("rejects $args and says why", ({ args, reason }) => {
@@ -125,6 +154,43 @@ describe("scripts/capture file names", () => {
     expect(shotName({ route: "/Docs/getting-started?tab=2", name: "after" }, mobile, "dark")).toBe(
       "docs-getting-started-mobile-dark-after",
     );
+  });
+});
+
+describe("capture timing", () => {
+  it("catches up on load and keeps steps on simulated time", async ({ onTestFinished }) => {
+    vi.useFakeTimers({ now: 5000, toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    let time = 2000;
+    const page = {
+      goto: () => Promise.resolve(),
+      evaluate: () => Promise.resolve({ started: true, time }),
+    };
+    const clock = {
+      startOver: () => undefined,
+      nextNavigation: () => Promise.resolve(),
+      advance(ms: number) {
+        time += ms;
+      },
+    };
+
+    const pace = simulatedPace({ page, clock });
+    await pace.load("/");
+    expect(time).toBe(6000);
+    vi.setSystemTime(20_000);
+    await pace.settle();
+    expect(time).toBe(7000);
+  });
+
+  it("stops at a stalled checkpoint so the page cannot be photographed again", async () => {
+    const run = {
+      request: { steps: [{ action: "shot", target: "before" }] },
+      progress: {},
+      pace: { shot: () => Promise.reject(new PageStalled("No frame.")) },
+    };
+    await expect(interact(run)).rejects.toThrow("step 1/1 --shot before: No frame.");
   });
 });
 
@@ -178,5 +244,51 @@ describe("scripts/capture report", () => {
       ].join("\n"),
     );
     expect(succeeded([clean, broken])).toBe(false);
+  });
+});
+
+describe("capture evidence", () => {
+  const white = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const cyanCorner = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4AWP8DwQMQMDEAASMDAwMAD38BAF1aGFLAAAAAElFTkSuQmCC",
+    "base64",
+  );
+  const wider = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEUlEQVR4AWP8DwQMUMDEgAQAXfAEAGfJVbAAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const button = { role: "button", name: "Save", box: { x: 0, y: 0, width: 2, height: 2 } };
+  const before = evidence([button], null);
+
+  it("localizes a one-pixel paint change and distinguishes it from a resize", () => {
+    expect(compare(before, before, white, cyanCorner)).toMatchObject({
+      changed: true,
+      pixels: { count: 1, maxChannelDelta: 255, x: 1, y: 1, width: 1, height: 1 },
+      geometry: [],
+      accessible: [],
+      focus: null,
+    });
+    expect(compare(before, before, white, wider).pixels).toEqual({ from: [2, 2], to: [3, 2] });
+  });
+
+  it("reports layout, focus and accessible changes even when the cropped pixels match", () => {
+    const shifted = evidence([{ ...button, box: { ...button.box, x: 3 } }], "button Save");
+    expect(compare(before, shifted, white, white)).toMatchObject({
+      changed: true,
+      pixels: null,
+      geometry: [expect.stringContaining("x +3px")],
+      accessible: [],
+      focus: { from: null, to: "button Save" },
+    });
+    const renamed = evidence([{ ...button, name: "Send" }], null);
+    expect(compare(before, renamed, white, white)).toMatchObject({
+      changed: true,
+      pixels: null,
+      geometry: [],
+      accessible: ['+ button "Send"', '- button "Save"'],
+    });
   });
 });

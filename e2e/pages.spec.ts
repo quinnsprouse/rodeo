@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import type { APIRequestContext } from "@playwright/test";
 
-import { appOrigin } from "./environment";
+import { appOrigin, evidence } from "./environment";
 import { checkEveryPage, checkEveryRoute } from "./every-page";
 import { firstLoadDownloads } from "./first-load";
 import { expect, test } from "./fixtures";
@@ -195,46 +195,47 @@ test("every page shares an image of the type, size, and version it declares", as
   });
 });
 
-test("first loads stay within the CSS, JavaScript and optional WebMCP budgets", async ({
-  baseURL,
-  browser,
-  context,
-}) => {
-  await checkEveryRoute(context, async ({ path }) => {
-    const url = new URL(path, baseURL).href;
-    const [downloads, withBridge] = await Promise.all([
-      firstLoadDownloads(browser, url),
-      firstLoadDownloads(browser, url, offerWebMcp),
-    ]);
+test(
+  "first loads stay within the CSS, JavaScript and optional WebMCP budgets",
+  { tag: "@perf" },
+  async ({ baseURL, browser, context }) => {
+    await checkEveryRoute(context, async ({ path }) => {
+      const url = new URL(path, baseURL).href;
+      const [downloads, withBridge] = await Promise.all([
+        firstLoadDownloads(browser, url, { capture: evidence === "run" || evidence === "perf" }),
+        firstLoadDownloads(browser, url, { prepare: offerWebMcp }),
+      ]);
 
-    for (const { kind, bytes: sharedBudget, toShrink } of firstLoadBudgets) {
-      const budget = budgetFor(path, kind, sharedBudget);
-      const ofKind = downloads
-        .filter((asset) => asset.kind === kind)
-        .toSorted((heavier, lighter) => lighter.bytes - heavier.bytes);
-      expect(ofKind, `${path} downloads ${kind} the app serves`).not.toEqual([]);
-      const total = ofKind.reduce((sum, { bytes }) => sum + bytes, 0);
-      const largest = ofKind
-        .slice(0, 3)
-        .map((asset) => `${asset.file} ${kilobytes(asset.bytes)}`)
-        .join(", ");
+      for (const { kind, bytes: sharedBudget, toShrink } of firstLoadBudgets) {
+        const budget = budgetFor(path, kind, sharedBudget);
+        const ofKind = downloads
+          .filter((asset) => asset.kind === kind)
+          .toSorted((heavier, lighter) => lighter.bytes - heavier.bytes);
+        expect(ofKind, `${path} downloads ${kind} the app serves`).not.toEqual([]);
+        const total = ofKind.reduce((sum, { bytes }) => sum + bytes, 0);
+        const largest = ofKind
+          .slice(0, 3)
+          .map((asset) => `${asset.file} ${kilobytes(asset.bytes)}`)
+          .join(", ");
 
+        expect(
+          total,
+          `A first visit to ${path} downloads ${kilobytes(total)} of ${kind}, over the ${kilobytes(budget)} budget in e2e/pages.spec.ts. The largest files are ${largest}. ${toShrink}. If the first view needs what it loads, give this page its own budget and the reason in pagesWithALargerBudget, and leave the limit for other pages alone.`,
+        ).toBeLessThanOrEqual(budget);
+      }
+
+      const added = scriptBytes(withBridge) - scriptBytes(downloads);
       expect(
-        total,
-        `A first visit to ${path} downloads ${kilobytes(total)} of ${kind}, over the ${kilobytes(budget)} budget in e2e/pages.spec.ts. The largest files are ${largest}. ${toShrink}. If the first view needs what it loads, give this page its own budget and the reason in pagesWithALargerBudget, and leave the limit for other pages alone.`,
-      ).toBeLessThanOrEqual(budget);
-    }
-
-    const added = scriptBytes(withBridge) - scriptBytes(downloads);
-    expect(added, `${path} loads the agent bridge when the browser offers WebMCP`).toBeGreaterThan(
-      0,
-    );
-    expect(
-      added,
-      `In a browser that offers WebMCP, ${path} downloads ${kilobytes(added)} more JavaScript, over the ${kilobytes(agentBridgeBudget)} the agent bridge is allowed in e2e/pages.spec.ts. src/lib/agent-bridge.ts should import only createAgent and registerTools.`,
-    ).toBeLessThanOrEqual(agentBridgeBudget);
-  });
-});
+        added,
+        `${path} loads the agent bridge when the browser offers WebMCP`,
+      ).toBeGreaterThan(0);
+      expect(
+        added,
+        `In a browser that offers WebMCP, ${path} downloads ${kilobytes(added)} more JavaScript, over the ${kilobytes(agentBridgeBudget)} the agent bridge is allowed in e2e/pages.spec.ts. src/lib/agent-bridge.ts should import only createAgent and registerTools.`,
+      ).toBeLessThanOrEqual(agentBridgeBudget);
+    });
+  },
+);
 
 test("the main content and its visible headings render before hydration", async ({
   browser,

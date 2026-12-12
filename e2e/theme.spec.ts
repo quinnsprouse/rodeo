@@ -45,21 +45,25 @@ test("the theme toggle repaints the page and the browser chrome, and a reload ke
   expect(await chromePaintedBackground(page)).toBe(chosen);
 });
 
-test("a second switch before the first finishes leaves a working switch", async ({ page }) => {
-  await page.goto("/");
-  const toggle = page.getByRole("button", { name: /^Switch to (dark|light) theme$/ });
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Switch to light theme");
+test(
+  "a second switch before the first finishes leaves a working switch",
+  { tag: "@explore" },
+  async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: /^Switch to (dark|light) theme$/ });
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName("Switch to light theme");
 
-  await toggle.evaluate((button: HTMLElement) => {
-    button.click();
-    button.click();
-  });
+    await toggle.evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
 
-  await expect(toggle).toHaveAccessibleName("Switch to dark theme");
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Switch to light theme");
-});
+    await expect(toggle).toHaveAccessibleName("Switch to dark theme");
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName("Switch to light theme");
+  },
+);
 
 test.describe("when the click sound cannot load", () => {
   test.use({ expectedBrowserErrors: [/Failed to load resource/] });
