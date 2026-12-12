@@ -102,6 +102,17 @@ test.describe("scripts/capture", () => {
     expect(toggled.stdout).toContain('role=button[name="Switch to light theme"s]');
   });
 
+  test("explains a hidden target instead of suggesting a different action", async () => {
+    const failure = await captureWith("/", "--click", "head", "--json").catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toMatchObject({
+      code: 1,
+      stdout: expect.stringContaining('"center":"hidden"'),
+    });
+    expect(failure).not.toMatchObject({ stdout: expect.stringContaining('"suggestions"') });
+  });
+
   test("suggests only live targets after a failed step and still prints the requested snapshot", async () => {
     const failure = await captureWith(
       "/",

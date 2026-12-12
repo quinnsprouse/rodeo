@@ -3,13 +3,17 @@ import { SourceMap } from "node:module";
 
 function inspectElement(el) {
   const { x, y, width, height } = el.getBoundingClientRect();
-  const point = { x: x + width / 2, y: y + height / 2 };
-  const hit = document.elementFromPoint(point.x, point.y);
-  const center = hit
-    ? el.contains(hit)
-      ? "reachable"
-      : "covered by " + hit.localName + (hit.id ? "#" + hit.id : "")
-    : "outside viewport";
+  const visible =
+    width > 0 &&
+    height > 0 &&
+    el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  function hitTest() {
+    if (!visible) return "hidden";
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    if (!hit) return "outside viewport";
+    if (el.contains(hit)) return "reachable";
+    return "covered by " + hit.localName + (hit.id ? "#" + hit.id : "");
+  }
   const ancestors = [];
   let node = el;
   for (let depth = 0; node && depth < 4; depth++) {
@@ -59,7 +63,9 @@ function inspectElement(el) {
     y,
     width,
     height,
-    center,
+    center: hitTest(),
+    visible,
+    pointerEvents: style.pointerEvents,
     focused: el === document.activeElement,
     disabled: el.matches(':disabled,[aria-disabled="true"]'),
     ancestors,
@@ -108,11 +114,11 @@ function describeAncestor({ tag, display, ...rest }) {
 
 const rounded = (n) => Math.round(n * 100) / 100;
 
-export async function inspect(run) {
-  const locator = run.page.locator(run.request.inspect);
+export async function inspect(run, selector = run.request.inspect) {
+  const locator = run.page.locator(selector);
   const count = await locator.count();
   if (count !== 1) throw new Error("--inspect needs one match. Found " + count + ".");
-  const { frames, ...data } = await locator.evaluate(inspectElement);
+  const { frames, ...data } = await locator.evaluate(inspectElement, undefined, { timeout: 700 });
   const locations = run.request.origin
     ? []
     : await Promise.all(frames.map((frame) => originalSource(frame, run.origin).catch(() => null)));
@@ -121,6 +127,7 @@ export async function inspect(run) {
     data.center,
     data.focused ? "focused" : "",
     data.disabled ? "disabled" : "",
+    data.pointerEvents === "none" ? "pointer-events none" : "",
   ].filter(Boolean);
   const size = [rounded(data.width), rounded(data.height)].join(" × ");
   const position = [rounded(data.x), rounded(data.y)].join(", ");

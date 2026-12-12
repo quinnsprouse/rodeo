@@ -240,14 +240,20 @@ async function readTree(run) {
   return undefined;
 }
 
+async function explainTarget(run, selector) {
+  try {
+    await inspect(run, selector);
+  } catch {
+    const options = await suggest(run.page, selector).catch(() => []);
+    if (options.length) run.add("suggestions", options, options.map(describeTarget));
+  }
+}
+
 async function failed(run, error) {
   if (error instanceof PageStalled) throw error;
   const { page, request } = run;
   const result = { failure: firstLine(error) };
-  if (error.selector) {
-    const options = await suggest(page, error.selector).catch(() => []);
-    if (options.length) run.add("suggestions", options, options.map(describeTarget));
-  }
+  if (error.selector) await explainTarget(run, error.selector);
   if (request.snapshot || request.targets) {
     const matched =
       request.of &&
