@@ -7,13 +7,54 @@ import { structuredData } from "./helpers";
 import { callTool, openWithWebMcp } from "./web-mcp";
 
 test.describe("recording the check schedule", () => {
+  test.describe.configure({ mode: "default" });
   const { captureWith } = useCapture();
+  const tabs = 'role=tablist[name="When Rodeo checks"s]';
+
+  test("the check tabs fit on one line down to 320 CSS pixels", async () => {
+    const { stdout } = await captureWith("/", "--of", tabs, "--responsive", "320:390", "--json");
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [{ responsive: { from: 320, to: 390, intervals: [] } }],
+    });
+  });
+
+  test("records both checkpoints in order across sizes and color schemes", async () => {
+    const sizes = ["320x720", "333x720", "334x720", "mobile", "desktop"];
+    const { stdout } = await captureWith(
+      "/",
+      "--viewport",
+      sizes.join(","),
+      "--scheme",
+      "both",
+      "--of",
+      tabs,
+      "--shot",
+      "before",
+      "--click",
+      'role=tab[name="Every push"s]',
+      "--expect",
+      'role=tab[name="Every push"s][selected=true]',
+      "--expect",
+      'role=tabpanel[name="Every push"s] >> text=Unused export: formatPrice',
+      "--save",
+      "push",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    const png = expect.stringMatching(/\.png$/);
+    const variants = sizes.flatMap((size) =>
+      ["light", "dark"].map((scheme) => ({ label: size + " " + scheme, files: [png, png] })),
+    );
+    expect(result).toMatchObject({ ok: true, saved: "push", variants });
+  });
 
   test("keeps the tabs in frame when the router restores the page scroll", async () => {
     const { stdout } = await captureWith(
       "/",
       "--of",
-      "role=tablist",
+      tabs,
       "--click",
       'role=tab[name="Every pull request"]',
       "--expect",

@@ -17,7 +17,7 @@ const clockLeadLimit = 60_000;
 const returnWait = 400;
 const wakeLimit = 1500;
 const checkInLimit = 5000;
-const timedOut = Symbol("timed out");
+const parallelCaptures = 4;
 
 function deadlineFor({ steps, responsive: range, keyboard: limit = 0 }) {
   const waits = steps
@@ -25,18 +25,6 @@ function deadlineFor({ steps, responsive: range, keyboard: limit = 0 }) {
     .map(({ target }) => Number(target));
   const sampling = range ? (range.to - range.from + 1) * 70 : 0;
   return captureDeadline + sampling + limit * 100 + waits.reduce((total, wait) => total + wait, 0);
-}
-
-async function withDeadline(work, deadline) {
-  let timer;
-  const expired = new Promise((done) => {
-    timer = setTimeout(() => done(timedOut), deadline);
-  });
-  try {
-    return await Promise.race([work, expired]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 // why: A parked page keeps Chrome's cache of the app's modules warm for the next capture. Its
@@ -277,8 +265,7 @@ export function createCapturer({ browser, outputDirectory }) {
     const deadline = deadlineFor(variant.request);
     const work = captureOn(tab, variant, files, progress);
     work.catch(loggedAs("A capture"));
-    const result = await withDeadline(work, deadline);
-    if (result !== timedOut) return { result, reusable: true };
+    if (await within(deadline, work)) return { result: await work, reusable: true };
     const failure = `Timed out after ${deadline / 1000} s while ${progress.doing}.`;
     return { result: { failure }, reusable: false };
   }
@@ -317,6 +304,21 @@ export function createCapturer({ browser, outputDirectory }) {
     }
   }
 
+  const waiting = [];
+  let active = 0;
+
+  async function schedule(variant) {
+    if (active < parallelCaptures) active += 1;
+    else await new Promise((resume) => waiting.push(resume));
+    try {
+      return await captureVariant(variant);
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  }
+
   return {
     async openTab() {
       poolFor(1).idle.push(await newTab(1));
@@ -335,7 +337,7 @@ export function createCapturer({ browser, outputDirectory }) {
     async capture(request, origin) {
       return Promise.all(
         request.viewports.flatMap((viewport) =>
-          request.schemes.map((scheme) => captureVariant({ origin, request, viewport, scheme })),
+          request.schemes.map((scheme) => schedule({ origin, request, viewport, scheme })),
         ),
       );
     },
