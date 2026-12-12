@@ -22,6 +22,16 @@ function showRows() {
   document.body.replaceChildren(root);
 }
 
+function narrowWindow() {
+  const label = document.createElement("div");
+  label.id = "sample";
+  label.textContent = "Room for this label";
+  const style = document.createElement("style");
+  style.textContent =
+    "#sample {width: 200px;white-space:nowrap;overflow:hidden;} @media (width: 333px){#sample{width:20px}} @media (width >= 335px){#sample{white-space:normal;width:65px}}";
+  document.body.replaceChildren(style, label);
+}
+
 test.describe("capture reviews", () => {
   test.describe.configure({ mode: "default" });
   const { captureWith, artifact } = useCapture();
@@ -72,6 +82,43 @@ test.describe("capture reviews", () => {
       expect([layer.readUInt32BE(16), layer.readUInt32BE(20)]).toEqual([480, 304]);
       expect(layer.equals(clean)).toBe(false);
     }
+  });
+
+  test("finds clipping at one exact width and captures the adjacent states", async () => {
+    const { stdout } = await captureWith(
+      "/",
+      "--of",
+      "#sample",
+      "--eval",
+      "(" + narrowWindow.toString() + ")()",
+      "--responsive",
+      "330:337",
+      "--json",
+    );
+    const result: unknown = JSON.parse(stdout);
+    expect(result).toMatchObject({
+      ok: true,
+      variants: [
+        {
+          responsive: {
+            intervals: expect.arrayContaining([
+              expect.objectContaining({ kind: "clip", from: 333, to: 333, axis: "x" }),
+              expect.objectContaining({ kind: "wrap", from: 335, to: 337 }),
+            ]),
+            boundary: [
+              { width: 332, viewport: false },
+              { width: 333, viewport: false },
+            ],
+          },
+        },
+      ],
+    });
+    const widths = [332, 333].map((at) =>
+      readFileSync(artifact("home-desktop-light.width-" + at + ".png")).readUInt32BE(16),
+    );
+    expect(widths).toEqual([200, 20]);
+    const next = await captureWith("/", "--eval", "innerWidth");
+    expect(next.stdout).toContain("eval 1280");
   });
 
   test("replays all saved checkpoints after a restart and writes a test only once", async () => {

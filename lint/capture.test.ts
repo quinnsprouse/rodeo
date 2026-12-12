@@ -111,6 +111,8 @@ describe("scripts/capture arguments", () => {
     { args: ["--again", "trip", "--click", "#extra"], reason: "--again reuses" },
     { args: ["/", "--test", "../trip"], reason: "--test needs a name" },
     { args: ["/", "--test", "trip"], reason: "--test needs an explicit --expect" },
+    { args: ["/", "--responsive", "420:320"], reason: "--responsive takes" },
+    { args: ["/", "--responsive", "300:4000"], reason: "--responsive takes" },
     { args: ["/", "--view", "nothing"], reason: "--view takes" },
     { args: ["/", "--grid", "0"], reason: "--grid takes" },
     { args: ["/", "--name", "../escape"], reason: "--name takes letters" },

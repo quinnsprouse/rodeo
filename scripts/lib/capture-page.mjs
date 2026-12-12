@@ -4,6 +4,7 @@ import { shotName } from "#tooling/capture-cli";
 import { createClock, firstLine, loggedAs, PageStalled, within } from "#tooling/capture-clock";
 import { diagnose } from "#tooling/capture-diagnostics";
 import { layout } from "#tooling/capture-layout";
+import { responsive } from "#tooling/capture-responsive";
 import { realPace, simulatedPace, watchPage } from "#tooling/capture-settle";
 import { interact, finish } from "#tooling/capture-steps";
 import { watchErrors, watchNetwork } from "#tooling/capture-watch";
@@ -16,11 +17,12 @@ const wakeLimit = 1500;
 const checkInLimit = 5000;
 const timedOut = Symbol("timed out");
 
-function deadlineFor({ steps }) {
+function deadlineFor({ steps, responsive: range }) {
   const waits = steps
     .filter(({ action, target }) => action === "wait" && /^\d+$/.test(target))
     .map(({ target }) => Number(target));
-  return captureDeadline + waits.reduce((total, wait) => total + wait, 0);
+  const sampling = range ? (range.to - range.from + 1) * 70 : 0;
+  return captureDeadline + sampling + waits.reduce((total, wait) => total + wait, 0);
 }
 
 async function withDeadline(work, deadline) {
@@ -248,6 +250,7 @@ export function createCapturer({ browser, outputDirectory }) {
       progress.doing = "measuring layout";
       await layout(run);
     }
+    if (!result.failure && request.responsive) await responsive(run);
     return result;
   }
 
@@ -290,7 +293,7 @@ export function createCapturer({ browser, outputDirectory }) {
         return await captureVariant(variant, retries - 1);
       return { label, files, failure: firstLine(error), ...reported() };
     } finally {
-      if (reusable && !request.diagnose)
+      if (reusable && !request.diagnose && !request.responsive)
         giveBack(request.dpr, tab, clipped ? origin + request.route : undefined);
       else void tab.page.close().catch(loggedAs("Closing a tab that stalled"));
     }

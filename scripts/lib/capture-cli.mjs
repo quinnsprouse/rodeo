@@ -207,6 +207,7 @@ const rerunOptions = new Set([
   "--json",
   "--origin",
   "--diagnose",
+  "--responsive",
   "--targets",
   "--inspect",
   "--snapshot",
