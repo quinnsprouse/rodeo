@@ -4,6 +4,7 @@ const viewportPresets = { desktop: [1280, 800], tablet: [768, 1024], mobile: [39
 const schemeChoices = { light: ["light"], dark: ["dark"], both: ["light", "dark"] };
 
 export const usage = `scripts/capture <route> [options]
+scripts/capture --again <name> [options]
 
 Screenshots a route from a warm dev server and reports the browser's errors.
 Prints the path of each file. Exits 1 when the page reports an error.
@@ -15,16 +16,14 @@ frame sheets run in real time.
   --scheme <scheme>     light, dark, or both
   --full                the whole page, not only the viewport
   --of <selector>       only this element
-  --motion              keep animations running; the default asks for reduced motion.
-                        A screenshot shows where an animation ends up, not a moment
-                        part of the way through it. Use --video to watch it move
+  --motion              allow motion while the page settles. The default requests
+                        reduced motion. Use --frames or --video to see it move
   --dpr <number>        device pixel ratio, default 1
   --video               also record the page loading and the steps as a .webm, in real
                         time, with animations running and a pointer on each action
 
-Steps run in the order given, before the screenshot. The page gets a simulated
-second to settle after each one, unless a timed --wait comes next, which then
-counts from that step:
+Steps run in order before the screenshot. For stills, the page gets a simulated
+second after each action. A timed --wait after an action replaces that second.
   --scroll-to <target>  a selector, or a pixel offset from the top
   --click <selector>
   --hover <selector>
@@ -33,8 +32,10 @@ counts from that step:
   --shot <label>        screenshot now as well, to show a before and an after
   --expect <selector>   require one visible element at this step (also used by --test)
 
-  --save <name>         keep a new baseline of local steps, screenshots and accessible state
-  --again <name>        rerun a baseline without a route and show differences per variant
+  --save <name>         save a new baseline of steps, shots, focus and accessible state
+                        (strict targets, no query strings, --eval, --video or --frames)
+  --again <name>        repeat all actions. Review differences per shot. Pass --origin
+                        again for an external server. Changes alone exit successfully
   --test <name>         export a successful --expect journey to a new .spec.ts in scratch
                         or pass e2e/<name>.spec.ts to create a permanent test
 
@@ -42,7 +43,7 @@ ${viewUsage}
 
   --targets             list interactive controls with reusable role selectors and state
   --strict              reject ambiguous targets instead of using the first match
-  --inspect <selector>  show box, type, parent spacing, hit test and local React source
+  --inspect <selector>  show box, type, parent spacing, hit test and available local source
   --diagnose            report hydration, slow requests, layout shifts and browser stacks
   --json                print one structured result including file paths
   --snapshot            print the page's elements by role and name, to find selectors
@@ -54,7 +55,7 @@ ${viewUsage}
   --stop                stop the background browser and dev server
   --help
 
-Selectors are Playwright selectors: css, text=Copy, role=button[name="Copy"].`;
+Use Playwright selectors like css=button, text=Copy or role=button[name="Copy"].`;
 
 export function usageError(problem, json = false) {
   if (json) return JSON.stringify({ ok: false, error: problem });
