@@ -13,6 +13,9 @@ const lintPluginPackages = lintConfig.jsPlugins
 const loadedByPath = [
   "lint/rules.js",
   "doctor.config.ts",
+  "void.config.ts",
+  "env.ts",
+  "e2e/clean-output.mjs",
   "scripts/capture.mjs",
   "scripts/capture-daemon.mjs",
 ];

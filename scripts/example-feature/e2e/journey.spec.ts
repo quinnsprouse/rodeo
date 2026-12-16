@@ -1,15 +1,13 @@
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { parseEnv } from "node:util";
 
 import type { APIRequestContext, Request } from "@playwright/test";
 
+import { serverEnv } from "./environment";
 import { pageRoutes } from "./every-page";
 import { expect, test } from "./fixtures";
 import { callTool, openWithWebMcp } from "./web-mcp";
 
-const e2eEnv = parseEnv(readFileSync(new URL("../.env.e2e", import.meta.url), "utf8"));
-const secret = e2eEnv.JOURNEY_SECRET ?? "";
+const secret = serverEnv.JOURNEY_SECRET ?? "";
 const signature = createHmac("sha256", secret).update("rider").digest("hex").slice(0, 12);
 const signedVisit = `Signed for rider: ${signature}`;
 const loadingLabel = "Loading the signed visit";

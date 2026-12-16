@@ -1,8 +1,13 @@
-import { ignoredDirectories } from "#tooling/project";
+import { ignoredDirectories, workerOutput } from "#tooling/project";
 
 // why: Vite Task's automatic file tracing needs a shared-memory channel that restricted agent
 // sandboxes may not allow, so caching depends on these explicit inputs.
-const verificationInputs = ["**", ...ignoredDirectories.map((directory) => `!${directory}/**`)];
+const verificationInputs = [
+  "**",
+  "!.void-wrangler.jsonc",
+  "!.env",
+  ...ignoredDirectories.map((directory) => `!${directory}/**`),
+];
 
 export const tasks = {
   "verify:hooks": {
@@ -15,6 +20,7 @@ export const tasks = {
   "verify:source": {
     command: [
       "node scripts/check-toolchain.mjs",
+      "void prepare",
       "node scripts/generate-route-tree.mjs",
       "vp check",
     ],
@@ -33,11 +39,15 @@ export const tasks = {
     },
   },
   "verify:build": {
-    command: "npm run build:e2e",
+    command: ["node e2e/clean-output.mjs", "vp run verify:bundle"],
     dependsOn: ["verify:fast"],
+    cache: false,
+  },
+  "verify:bundle": {
+    command: "npm run build:e2e",
     cache: {
       input: verificationInputs,
-      output: [".output/**"],
+      output: [`${workerOutput}/**`],
       env: ["VITE_*", "NODE_ENV"],
     },
   },

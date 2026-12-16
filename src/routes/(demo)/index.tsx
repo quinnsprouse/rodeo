@@ -33,7 +33,9 @@ const stack = [
   { name: "Tailwind v4", href: links.tailwind },
   { name: "shadcn/ui", href: links.shadcn },
   { name: "UI SDK", href: links.uiSdk },
-  { name: "Nitro", href: links.nitro },
+  { name: "Outtrue", href: links.outtrue },
+  { name: "Void", href: links.void },
+  { name: "Cloudflare Workers", href: links.cloudflare },
 ];
 
 const footerLink =
@@ -110,7 +112,7 @@ function Home() {
               </ExternalLink>
             </nav>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-balance text-muted-foreground">
             Made by{" "}
             <ExternalLink href={author.url} className={inlineLink}>
               {author.name}

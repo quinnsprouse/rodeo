@@ -2,7 +2,12 @@ import { statSync } from "node:fs";
 import { extname, isAbsolute, relative } from "node:path";
 
 import { explainDiagnostics } from "#tooling/lint-hints";
-import { checkableExtensions, lintableExtensions, typedExtensions } from "#tooling/project";
+import {
+  buildDirectories,
+  checkableExtensions,
+  lintableExtensions,
+  typedExtensions,
+} from "#tooling/project";
 
 import { warmCapture } from "./capture-warmup.mjs";
 import { editTargets } from "./edit-targets.mjs";
@@ -19,7 +24,7 @@ export const event = "PostToolUse";
 
 const ignoredRoots = [
   ".git",
-  ".output",
+  ...buildDirectories,
   ".tanstack",
   ".tanstack-start",
   "coverage",

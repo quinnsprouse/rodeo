@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import {
   appUnitTestReason,
+  buildDirectories,
   docReason,
   generatedFileAt,
   generatedFiles,
@@ -22,6 +23,11 @@ const generatedPaths = generatedFiles.map((file) => ({
 
 const toolOwnedPaths = [
   {
+    test: (path) => path === "void.lock.json" || path === ".void-wrangler.jsonc",
+    reason:
+      "Void manages its lockfile and Worker configuration. Edit void.config.ts or the server code that uses the binding.",
+  },
+  {
     test: (path) => path === "package-lock.json",
     reason:
       "package-lock.json is owned by npm. Change package.json with `vp add <pkg>` or `npm install <pkg>@<version>` and let npm rewrite the lockfile.",
@@ -33,7 +39,8 @@ const toolOwnedPaths = [
 ];
 
 const buildOutput = {
-  test: (path) => path.startsWith(".output/") || path.startsWith("node_modules/"),
+  test: (path) =>
+    path.startsWith("node_modules/") || buildDirectories.some((dir) => path.startsWith(dir + "/")),
   reason:
     "Build output and node_modules are not source. Change the input that produced this file instead.",
 };

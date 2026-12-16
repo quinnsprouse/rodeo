@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
-const e2eEnvFile = new URL("../.env.e2e", import.meta.url);
+const e2eEnvFile = new URL("./worker.env", import.meta.url);
 const e2eEnv = parseEnv(readFileSync(e2eEnvFile, "utf8"));
 
 function originOf(url: string | undefined) {

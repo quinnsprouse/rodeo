@@ -77,7 +77,7 @@ async function checkToolchainWith(
 describe("The toolchain check", { timeout: 30_000 }, () => {
   it("names each tool Vite+ ships that package.json installs, unless an override pins the version Vite+ ships", async () => {
     const tools = Object.keys(versions);
-    const installedAtShippedVersion = { rolldown: versions.rolldown };
+    const installedAtShippedVersion = { tsdown: versions.tsdown };
     const pinnedAsShipped = { vite: manifest.overrides.vite, oxlint: versions.oxlint };
     const pinnedElsewhere = { oxfmt: "1.0.0" };
     expect(
@@ -91,6 +91,13 @@ describe("The toolchain check", { timeout: 30_000 }, () => {
         { ...pinnedAsShipped, ...pinnedElsewhere },
       ),
     ).toEqual({ status: 1, named: tools.filter((tool) => !Object.hasOwn(pinnedAsShipped, tool)) });
+  });
+
+  it("keeps Babel's Rolldown types aligned with the version in Vite+", async () => {
+    expect(await checkToolchainWith({}, { rolldown: "0.0.1" })).toMatchObject({ status: 1 });
+    expect(await checkToolchainWith({}, { rolldown: versions.rolldown })).toMatchObject({
+      status: 0,
+    });
   });
 
   it("fails when the vite override pins a core other than the one Vite+ depends on", async () => {

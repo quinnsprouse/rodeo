@@ -22,8 +22,8 @@ playwright-report
 # Environment / secrets
 .env
 .env.*
-!.env.example
-!.env.e2e
+.dev.vars
+.dev.vars.*
 .npmrc
 
 .vscode/*
@@ -36,6 +36,9 @@ playwright-report
 *.njsproj
 *.sln
 *.sw?
+.cloudflare
+.void
+.void-wrangler.jsonc
 .vercel
 .wrangler
 

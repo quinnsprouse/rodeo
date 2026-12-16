@@ -198,7 +198,7 @@ test("every page shares an image of the type, size, and version it declares", as
 });
 
 test(
-  "first loads stay within the CSS, JavaScript and optional WebMCP budgets",
+  "first loads stay within the Brotli CSS, JavaScript and optional WebMCP budgets",
   { tag: "@perf" },
   async ({ baseURL, browser, context }) => {
     await checkEveryRoute(context, async ({ path }) => {
@@ -222,7 +222,7 @@ test(
 
         expect(
           total,
-          `A first visit to ${path} downloads ${kilobytes(total)} of ${kind}, over the ${kilobytes(budget)} budget in e2e/pages.spec.ts. The largest files are ${largest}. ${toShrink}. If the first view needs what it loads, give this page its own budget and the reason in pagesWithALargerBudget, and leave the limit for other pages alone.`,
+          `A first visit to ${path} loads ${kilobytes(total)} of ${kind} after Brotli compression, over the ${kilobytes(budget)} budget in e2e/pages.spec.ts. The largest files are ${largest}. ${toShrink}. If the first view needs what it loads, give this page its own budget and the reason in pagesWithALargerBudget, and leave the limit for other pages alone.`,
         ).toBeLessThanOrEqual(budget);
       }
 
@@ -233,7 +233,7 @@ test(
       ).toBeGreaterThan(0);
       expect(
         added,
-        `In a browser that offers WebMCP, ${path} downloads ${kilobytes(added)} more JavaScript, over the ${kilobytes(agentBridgeBudget)} the agent bridge is allowed in e2e/pages.spec.ts. src/lib/agent-bridge.ts should import only createAgent and registerTools.`,
+        `In a browser that offers WebMCP, ${path} loads ${kilobytes(added)} more Brotli-compressed JavaScript, over the ${kilobytes(agentBridgeBudget)} the agent bridge is allowed in e2e/pages.spec.ts. src/lib/agent-bridge.ts should import only createAgent and registerTools.`,
       ).toBeLessThanOrEqual(agentBridgeBudget);
     });
   },

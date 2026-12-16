@@ -35,7 +35,7 @@ describe.concurrent("file delete rules", () => {
       [rm("rm -rf lib"), "allow"],
       [rm("rm -rf .", "lib"), "allow"],
       [rm("rm -rf node_modules"), "allow"],
-      [rm("rm -rf .output dist"), "allow"],
+      [rm("rm -rf .cloudflare dist"), "allow"],
       [rm("rm -rf /tmp/elsewhere"), "allow"],
       [rm('rm -rf "$TARGET"'), "allow"],
       [rm("rm src/lib/x.ts"), "allow"],

@@ -18,6 +18,18 @@ import {
   publicOrigin,
 } from "@/lib/page-url";
 
+// why: TanStack Start hydrates with inline scripts, so the CSP has no script-src. Add one with a
+// nonce before the app loads a third-party script.
+const securityHeaders = {
+  "content-security-policy":
+    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+  "cross-origin-opener-policy": "same-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+};
+
 function trailingSlashRedirect(url: URL) {
   if (url.pathname === "/" || !url.pathname.endsWith("/")) return undefined;
   return permanentRedirect(normalizePath(url.pathname), url);
@@ -81,24 +93,30 @@ async function markdownTwin(request: Request, url: URL, pagePath: string) {
   return redirectToMarkdownTwin(page, url) ?? markdownPage(request, page, pagePath);
 }
 
+async function serve(request: Request) {
+  const url = new URL(request.url);
+  const redirect = trailingSlashRedirect(url);
+  if (redirect) return redirect;
+  if (request.method !== "GET" && request.method !== "HEAD") return handler.fetch(request);
+
+  const path = normalizePath(url.pathname);
+  const twinOf = pagePathForMarkdown(path);
+  if (twinOf !== undefined) return markdownTwin(request, url, twinOf);
+  if (prefersMarkdown(request.headers.get("accept"))) {
+    return markdownPage(request, await fetchPage(request, url, path), path);
+  }
+
+  return handler.fetch(request);
+}
+
 export default createServerEntry({
   async fetch(request) {
-    const url = new URL(request.url);
-    const redirect = trailingSlashRedirect(url);
-    if (redirect) return redirect;
-    if (request.method !== "GET" && request.method !== "HEAD") return handler.fetch(request);
-
-    const path = normalizePath(url.pathname);
-    const twinOf = pagePathForMarkdown(path);
-    if (twinOf !== undefined) return markdownTwin(request, url, twinOf);
-    if (prefersMarkdown(request.headers.get("accept"))) {
-      return markdownPage(request, await fetchPage(request, url, path), path);
+    const response = await serve(request);
+    const result = new Response(response.body, response);
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      result.headers.set(name, value);
     }
-
-    const response = await handler.fetch(request);
-    if (!isHtml(response)) return response;
-    const negotiated = new Response(response.body, response);
-    negotiated.headers.append("vary", "accept");
-    return negotiated;
+    if (isHtml(result)) result.headers.append("vary", "accept");
+    return result;
   },
 });

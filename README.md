@@ -2,9 +2,9 @@
 
 [Live demo](https://userodeo.dev)
 
-A React starter for working with coding agents. Built on Vite+, TanStack Start, React 19, and Tailwind v4, with shadcn/ui components on [UI SDK](https://ui-sdk.dev), which a browser agent can operate. Git hooks and CI run the same checks.
+A React starter for building on Cloudflare Workers with coding agents. [Void](https://void.cloud/) runs TanStack Start in the Workers runtime through Vite+. The UI uses React 19, Tailwind v4, and shadcn/ui components on [UI SDK](https://ui-sdk.dev), which a browser agent can operate. Git hooks and CI run the same checks.
 
-Requires Git 2.36 or newer, and the Node and npm versions `package.json` sets in `devEngines`.
+Use Git 2.36 or newer, Node 24.22 or newer within the 24.x line, and an npm version supported by `devEngines` in [package.json](package.json). Local development and tests work without a Cloudflare account.
 
 ## Quick start
 
@@ -39,15 +39,27 @@ The script checks for local changes it cannot preserve before it removes the sam
 
 ## Verification
 
-Run `npm run check` during development and `npm run check:push` for a build and browser tests. CI also installs the staged template from scratch. See [package.json](package.json) for individual commands.
+Run `npm run check` during development and `npm run check:push` for a build and browser tests. CI also installs the staged template from scratch. [Outtrue](https://github.com/jakubkrehel/outtrue) checks the UI kit, accessibility, layout, and motion. [The lint policy](lint/design-system.ts) records which rules run and why others are off.
 
-## Deploy
+Playwright runs against a local build of the Worker. Keep test-only values in [e2e/worker.env](e2e/worker.env). The first-load checks measure the Brotli size of the scripts and styles Chromium requests. Cloudflare handles compression at the edge.
 
-Set `VITE_APP_URL` to the public origin before building.
+## Deploy to Cloudflare Workers
 
-- On Node, run `npm run build` then `PORT=8080 npm run start`. Use a proxy or CDN for HTML compression.
-- On Vercel, import the repository. To hold production deployments until CI passes, require the GitHub `verify` check under Deployment Checks. Enable Web Analytics before setting `VITE_VERCEL_ANALYTICS=true`.
-- For Cloudflare Workers, run `NITRO_PRESET=cloudflare_module npm run build`, test with `npx wrangler dev`, then run `npx wrangler deploy`.
+Choose a unique Worker name in [package.json](package.json) before your first deploy. Override it with `cloudflare.name` in [void.config.ts](void.config.ts) if the Worker and package names differ. Set `VITE_APP_URL` to the public origin in your build environment so metadata, the sitemap, and Markdown links point to your site.
+
+```sh
+export VITE_APP_URL=https://example.com
+npm run build
+npm run preview
+```
+
+Stop preview when you're done. Run `npx void connect --platform cloudflare` to select your account, then `npm run deploy` to build and publish. Commit [void.config.ts](void.config.ts) and `void.lock.json` when Void creates it. See [Void's Cloudflare guide](https://void.cloud/integrations/cloudflare) for CI credentials and resource provisioning.
+
+Keep local values in one ignored `.env` file. If you have a `.env.local` or `.dev.vars` file, copy only the values your app needs into `.env` and move the old file outside the project. Run `npx void env check` to validate the result.
+
+Declare public `VITE_*` keys in [src/config/public-env.ts](src/config/public-env.ts) and read them through `clientEnv`. Production builds read public values from the build environment. Declare secrets in [env.ts](env.ts), read them from `void/env` inside a request in a `*.server.ts` module, and set production values with `npx void secret put NAME`. Never put a secret in a `VITE_*` key.
+
+[src/server.ts](src/server.ts) handles response headers for rendered pages, Markdown, and redirects. [public/_headers](public/_headers) covers static files. For visitor counts on a proxied domain, enable [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) in the dashboard.
 
 ## Working with agents
 

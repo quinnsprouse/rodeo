@@ -1,12 +1,13 @@
 import type { OxlintConfig } from "vite-plus/lint";
 
-import { exampleFeatureDirectory, generatedFiles } from "#tooling/project";
+import { buildDirectories, exampleFeatureDirectory, generatedFiles } from "#tooling/project";
 
 import { designSystemRules } from "./design-system";
 import { lintExceptions } from "./exceptions";
 import { layerOverrides, restrictImports } from "./layers";
 import { performanceRules, reactCompilerRules } from "./react-rules";
 import { browserTestScopes, commentScopes, rodeoPlugin, rodeoRules } from "./rodeo-rules";
+import { workerModules } from "./rules/no-module-scope-worker-io.js";
 
 const builtinPlugins = [
   "typescript",
@@ -26,7 +27,7 @@ const jsPlugins = [
   { name: "shadcn", specifier: "@shadcn/lint" },
   { name: "eslint-tanstack-router", specifier: "@tanstack/eslint-plugin-router" },
   { name: "landmines", specifier: "@interfere/landmines" },
-  { name: "design-system", specifier: "outtrue" },
+  { name: "outtrue", specifier: "outtrue" },
   { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
   rodeoPlugin,
 ] as const;
@@ -118,7 +119,7 @@ export const lintConfig = {
     respectEslintDisableDirectives: false,
   },
   jsPlugins: [...jsPlugins],
-  settings: { "design-system": { primitives: "src/components/ui" } },
+  settings: { outtrue: { primitives: "src/components/ui" } },
   rules: {
     "typescript/no-deprecated": "error",
 
@@ -272,6 +273,19 @@ export const lintConfig = {
     },
     ...layerOverrides(),
     {
+      files: ["src/**"],
+      rules: {
+        "array-callback-return": "error",
+        "react-doctor/tanstack-start-get-mutation": "error",
+      },
+    },
+    {
+      files: workerModules,
+      rules: {
+        "typescript/no-floating-promises": ["error", { ignoreVoid: false }],
+      },
+    },
+    {
       // why: The shadcn kit owns its appearance and may need structural values such as
       // ring-[3px]. UI SDK measures a panel that opens, and the kit animates that height.
       files: ["src/components/ui/**"],
@@ -307,8 +321,7 @@ export const lintConfig = {
     ...lintExceptions(),
   ],
   ignorePatterns: [
-    "dist",
-    ".output",
+    ...buildDirectories,
     exampleFeatureDirectory,
     ...generatedFiles.map(({ path }) => path),
   ],

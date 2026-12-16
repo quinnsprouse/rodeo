@@ -7,14 +7,24 @@ function linkedOrigins(headers: { name: string; value: string }[]) {
     .map(({ value }) => new URL(value.slice(value.indexOf("<") + 1, value.indexOf(">"))).origin);
 }
 
-test("responses carry the baseline security headers", async ({ request }) => {
-  const response = await request.get("/");
-  const headers = response.headers();
+const baselineHeaders = {
+  "content-security-policy":
+    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "cross-origin-opener-policy": "same-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "strict-transport-security": "max-age=31536000",
+};
 
-  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
-  expect(headers["x-content-type-options"]).toBe("nosniff");
-  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-  expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
+test("the Worker and static assets send the same security headers", async ({ request }) => {
+  const paths = ["/", "/index.md", "/favicon.svg", "/robots.txt", "/missing-page/"];
+  await Promise.all(
+    paths.map(async (path) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.headers(), path).toMatchObject(baselineHeaders);
+    }),
+  );
 });
 
 test("the trailing-slash redirect never leaves the site", async ({ baseURL, request }) => {

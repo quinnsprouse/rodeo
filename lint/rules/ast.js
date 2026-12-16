@@ -35,3 +35,23 @@ export function keyName(key) {
 export function namedImport(specifier) {
   return specifier.type === "ImportSpecifier" ? keyName(specifier.imported) : null;
 }
+
+function isImmediatelyInvoked(fn) {
+  return fn.parent?.type === "CallExpression" && fn.parent.callee === fn;
+}
+
+function runsLater(node, child) {
+  if (isFunction(node)) return !isImmediatelyInvoked(node);
+  return node.type === "PropertyDefinition" && !node.static && node.value === child;
+}
+
+export function runsOnImport(node, skipsBranch) {
+  for (
+    let child = node, current = node.parent;
+    current;
+    child = current, current = current.parent
+  ) {
+    if (runsLater(current, child) || skipsBranch?.(current, child)) return false;
+  }
+  return true;
+}

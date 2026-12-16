@@ -10,7 +10,7 @@ export default async function checkBuiltOrigin() {
   const origin = await builtOrigin();
   if (origin !== appOrigin) {
     throw new Error(
-      `The server under test was built for ${origin}, but .env.e2e sets ${appOrigin}. Rebuild with npm run test:e2e.`,
+      `The server under test was built for ${origin}, but e2e/worker.env sets ${appOrigin}. Rebuild with npm run test:e2e.`,
     );
   }
 }

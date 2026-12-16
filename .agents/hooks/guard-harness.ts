@@ -117,7 +117,7 @@ export function guardGitFixture() {
     }
     for (const [name, value] of Object.entries(hermeticGitSettings)) vi.stubEnv(name, value);
     fixture = realpathSync(mkdtempSync(join(tmpdir(), "rodeo-guard-")));
-    writeFixture(".gitignore", "node_modules/\n.output/\ndist/\n");
+    writeFixture(".gitignore", "node_modules/\n.cloudflare/\ndist/\n");
     writeFixture("lib/clean.ts");
     writeFixture("app/page.ts");
     writeFixture("app/routes/root.ts");
@@ -131,10 +131,10 @@ export function guardGitFixture() {
     mkdirSync(join(outside(), "output"));
     git("worktree", "add", "--quiet", worktree());
     symlinkSync(join(outside(), "modules"), join(worktree(), "node_modules"), "dir");
-    symlinkSync(join(outside(), "output"), join(worktree(), ".output"), "dir");
+    symlinkSync(join(outside(), "output"), join(worktree(), ".cloudflare"), "dir");
     writeFixture("drafts/new.ts");
     writeFixture("node_modules/pkg/index.js");
-    writeFixture(".output/server.mjs");
+    writeFixture(".cloudflare/output/v1/config.json");
     mkdirSync(join(fixture, "app", "nested"));
     symlinkSync(join(fixture, "app", "nested"), join(fixture, "nested-alias"), "dir");
     symlinkSync(fixture, fixtureLink(), "dir");

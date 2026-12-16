@@ -130,6 +130,12 @@ const rejected: RejectedProbe[] = [
     layer: "src/lib",
     source: `import { readFileSync } from "node:fs";\nexport const read = readFileSync;`,
   },
+  ...["void/env", "void/db", "cloudflare:workers"].map((module) => ({
+    name: `a Worker binding from ${module} in client code`,
+    rule: "eslint(no-restricted-imports)",
+    layer: "src/lib",
+    source: `import * as bindings from "${module}";\nexport const values = bindings;`,
+  })),
   {
     name: "process.env in client code",
     rule: "eslint(no-restricted-globals)",
@@ -140,12 +146,17 @@ const rejected: RejectedProbe[] = [
 
 const allowed: Probe[] = [
   {
-    name: "Node code in a server module",
+    name: "Worker secrets inside a server module",
+    layer: "src/lib",
+    file: "bindings.server.ts",
+    source: `import { env } from "void/env";\nexport function readBindings() { return env; }`,
+  },
+  {
+    name: "Node crypto in a server module on Workers",
     layer: "src/lib",
     file: "secrets.server.ts",
-    source: `import { env } from "node:process";
-export const apiKey = env.API_KEY;
-export const region = process.env.REGION;`,
+    source: `import { createHash } from "node:crypto";
+export function digest(text: string) { return createHash("sha256").update(text).digest("hex"); }`,
   },
   {
     name: "kit and Icon imports inside the kit",

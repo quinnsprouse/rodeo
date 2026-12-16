@@ -1,26 +1,36 @@
 import assert from "node:assert/strict";
-import { appendFileSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 
 import { parse } from "node-html-parser";
 
-import { exampleFeatureDirectory } from "#tooling/project";
+import { exampleFeatureDirectory, workerOutput } from "#tooling/project";
 import { startBuiltServer } from "#tooling/server";
 
-const serverSecret = "JOURNEY_SECRET=example-feature-e2e-secret\n";
-const serverSecretExample =
-  "\n# Signs the visitor name on the journey page. Server only, at least 16 characters.\nJOURNEY_SECRET=\n";
+const serverSecret = "example-feature-e2e-secret";
+const defaultWorker = join(workerOutput, "v1", "workers", "default");
 
 export function provePushBuild(appRoot, runNpm, runGitHook) {
   runNpm(["run", "test:e2e:install"]);
-  const obsolete = join(appRoot, ".output", "public", "previous-build.txt");
+  const worker = join(appRoot, defaultWorker);
+  const obsolete = join(worker, "assets", "previous-build.txt");
   mkdirSync(dirname(obsolete), { recursive: true });
   writeFileSync(obsolete, "from a previous build");
   runGitHook("pre-push");
-  assert.equal(existsSync(join(appRoot, ".output", "server", "index.mjs")), true);
+  assert.equal(existsSync(join(worker, "bundle", "index.js")), true);
   assert.equal(existsSync(obsolete), false, "The build kept an obsolete public file");
+  writeFileSync(obsolete, "from a different build");
   runNpm(["run", "verify", "--", "perf", "--save", "starter"]);
-  assert.equal(existsSync(obsolete), false, "The cached build restored an obsolete public file");
+  assert.equal(existsSync(obsolete), false, "The cached build kept an obsolete public file");
 }
 
 export async function servedHome(root, logFile, whileServing) {
@@ -73,13 +83,28 @@ export function holdExample(appRoot, holdingRoot) {
 function addTheExampleFeature(appRoot, held) {
   cpSync(held, appRoot, { recursive: true });
   rmSync(held, { recursive: true });
-  appendFileSync(join(appRoot, ".env.e2e"), serverSecret);
-  appendFileSync(join(appRoot, ".env.example"), serverSecretExample);
+  appendFileSync(join(appRoot, "e2e", "worker.env"), `JOURNEY_SECRET=${serverSecret}\n`);
+}
+
+function assertSecretStaysAtRuntime(appRoot) {
+  const output = join(appRoot, workerOutput);
+  const files = globSync("**/*", { cwd: output, withFileTypes: true }).filter((file) =>
+    file.isFile(),
+  );
+  assert.ok(files.length > 0, "No built Worker files to inspect");
+  for (const file of files) {
+    const path = join(file.parentPath, file.name);
+    assert.ok(
+      !readFileSync(path).includes(serverSecret),
+      `The test secret was bundled into ${path}`,
+    );
+  }
 }
 
 export function proveExampleFeature(appRoot, held, runNpm) {
   addTheExampleFeature(appRoot, held);
   runNpm(["run", "check:push"]);
+  assertSecretStaysAtRuntime(appRoot);
   const list = runNpm(["run", "verify", "--", "features"], { capture: true });
   assert.match(list.stdout, /captured-theme\.spec\.ts:\d+:\d+ .*mobile light/);
   assert.match(list.stdout, /captured-theme\.spec\.ts:\d+:\d+ .*desktop light/);

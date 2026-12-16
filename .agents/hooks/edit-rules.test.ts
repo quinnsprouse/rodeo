@@ -57,8 +57,13 @@ describe.concurrent("edit rules", () => {
       [edit("src/assets/fonts/open-runde-400-core.woff2"), "deny"],
       [edit("scripts/fonts/usage.json"), "deny"],
       [edit("package-lock.json"), "deny"],
+      [edit("void.lock.json"), "deny"],
+      [edit(".void-wrangler.jsonc"), "deny"],
+      [edit(".void/env.d.ts"), "deny"],
+      [edit(".wrangler/state/cache.bin"), "deny"],
+      [edit("dist/client/index.js"), "deny"],
       [edit(".vite-hooks/_/h"), "deny"],
-      [edit(".output/server/index.mjs"), "deny"],
+      [edit(".cloudflare/output/v1/config.json"), "deny"],
     ]);
     expect(actual).toEqual(expected);
   });
@@ -92,18 +97,20 @@ describe.concurrent("edit rules", () => {
         patch("*** Update File: src/routes/index.tsx", "*** Delete File: package-lock.json"),
         "deny",
       ],
-      [patch("*** Update File: src/lib/a.ts", "*** Move to: .output/a.ts"), "deny"],
+      [patch("*** Update File: src/lib/a.ts", "*** Move to: .cloudflare/a.ts"), "deny"],
       [patch("*** Add File: src/lib/new.ts"), "allow"],
     ]);
     expect(actual).toEqual(expected);
   });
 
-  it("denies writes under node_modules and .output when they are symlinks", async ({ expect }) => {
+  it("denies writes under node_modules and .cloudflare when they are symlinks", async ({
+    expect,
+  }) => {
     const { actual, expected } = await decisions([
       [edit("node_modules/pkg/index.js"), "deny"],
       [patch("*** Add File: node_modules/pkg/patched.js"), "deny"],
       [inWorktree("node_modules/pkg/index.js"), "deny"],
-      [inWorktree(".output/server/index.mjs"), "deny"],
+      [inWorktree(".cloudflare/output/v1/config.json"), "deny"],
     ]);
     expect(actual).toEqual(expected);
   });
