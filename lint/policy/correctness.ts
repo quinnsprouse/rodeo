@@ -2,6 +2,32 @@ import type { PolicyTopic, Probe, RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
   {
+    name: "a filter that drops every row because the predicate returns nothing",
+    layer: "src/lib",
+    rule: "eslint(array-callback-return)",
+    source: `export function selected(ids: string[]) {
+  return ids.filter((id) => { id.startsWith("item_"); });
+}`,
+  },
+  {
+    name: "a discarded Worker request hidden behind void",
+    layer: "src/lib",
+    file: "discarded.server.ts",
+    rule: "typescript(no-floating-promises)",
+    source: `export function record(url: string) { void fetch(url); }`,
+  },
+  {
+    name: "a database write in a GET server function",
+    layer: "src/lib",
+    rule: "react-doctor(tanstack-start-get-mutation)",
+    source: `import { createServerFn } from "@tanstack/react-start";
+declare const db: { delete: (table: string) => Promise<void> };
+export const clearCart = createServerFn({ method: "GET" }).handler(async () => {
+  await db.delete("cart");
+  return true;
+});`,
+  },
+  {
     name: "an unbound name in a JavaScript tool",
     rule: "eslint(no-undef)",
     layer: "scripts/lib",
@@ -93,6 +119,37 @@ try { return fetchItem(); } catch { return 0; }
 ];
 
 const allowed: Probe[] = [
+  {
+    name: "a filter that returns its predicate",
+    layer: "src/lib",
+    source: `export function selected(ids: string[]) {
+  return ids.filter((id) => id.startsWith("item_"));
+}`,
+  },
+  {
+    name: "a Worker handing background work to waitUntil",
+    layer: "src/lib",
+    file: "tracked.server.ts",
+    source: `import { waitUntil } from "cloudflare:workers";
+export function record(url: string) { waitUntil(fetch(url)); }`,
+  },
+  {
+    name: "a client ignoring the result of a promise",
+    layer: "src/lib",
+    file: "client.ts",
+    source: `export function send(sendEvent: () => Promise<void>) { void sendEvent(); }`,
+  },
+  {
+    name: "a POST server function that writes and a GET that reads",
+    layer: "src/lib",
+    source: `import { createServerFn } from "@tanstack/react-start";
+declare const db: { delete: (table: string) => Promise<void>; select: () => Promise<string[]> };
+export const clearCart = createServerFn({ method: "POST" }).handler(async () => {
+  await db.delete("cart");
+  return true;
+});
+export const listItems = createServerFn({ method: "GET" }).handler(() => db.select());`,
+  },
   {
     name: "a JavaScript tool using an imported name and Node and browser globals",
     layer: "scripts/lib",

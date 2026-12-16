@@ -1,6 +1,6 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
-import { isFunction } from "./ast.js";
+import { runsOnImport } from "./ast.js";
 
 const BROWSER_GLOBALS = new Set([
   "window",
@@ -13,15 +13,6 @@ const BROWSER_GLOBALS = new Set([
   "history",
   "matchMedia",
 ]);
-
-function isImmediatelyInvoked(fn) {
-  return fn.parent?.type === "CallExpression" && fn.parent.callee === fn;
-}
-
-function runsLater(node, child) {
-  if (isFunction(node)) return !isImmediatelyInvoked(node);
-  return node.type === "PropertyDefinition" && !node.static && node.value === child;
-}
 
 const TYPEOF_GUARD = new RegExp(
   String.raw`\btypeof\s+(?:globalThis\.)?(?:${[...BROWSER_GLOBALS].join("|")})\b`,
@@ -36,17 +27,6 @@ function isGuardedBranch(context, node, child) {
   const testKey = GUARD_TEST_KEY[node.type];
   if (testKey === undefined || node[testKey] === child) return false;
   return TYPEOF_GUARD.test(context.sourceCode.getText(node[testKey]));
-}
-
-function runsUnguardedOnImport(context, node) {
-  for (
-    let child = node, current = node.parent;
-    current;
-    child = current, current = current.parent
-  ) {
-    if (runsLater(current, child) || isGuardedBranch(context, current, child)) return false;
-  }
-  return true;
 }
 
 function readsUndeclaredGlobal(context, identifier) {
@@ -93,7 +73,11 @@ export const noModuleScopeBrowserGlobals = defineRule({
       Identifier(node) {
         if (!BROWSER_GLOBALS.has(node.name)) return;
         const read = browserGlobalRead(context, node);
-        if (read === null || isTypeofOperand(read) || !runsUnguardedOnImport(context, read)) {
+        if (
+          read === null ||
+          isTypeofOperand(read) ||
+          !runsOnImport(read, (parent, child) => isGuardedBranch(context, parent, child))
+        ) {
           return;
         }
         const name = context.sourceCode.getText(read);

@@ -98,13 +98,32 @@ const nodeBuiltins: ImportPattern = {
     "Node built-ins exist only on the server. Use them in a *.server.ts module, which TanStack Start keeps out of the client bundle, and call that module from a server function.",
 };
 
-const appBaseline = [testApis, nodeBuiltins];
+const workerBindings: ImportPattern = {
+  group: [
+    "cloudflare:workers",
+    "void/env",
+    "void/db",
+    "void/kv",
+    "void/storage",
+    "void/queues",
+    "void/ai",
+    "void/auth",
+    "void/durable",
+    "void/email",
+    "void/sandbox",
+    "void/workflows",
+  ],
+  message:
+    "Read Worker bindings in a *.server.ts module and call it from a server function. Read public VITE_* values through clientEnv in @/config/env.",
+};
+
+const appBaseline = [testApis, nodeBuiltins, workerBindings];
 
 const nodeGlobals = ["process", "Buffer", "global", "__dirname", "__filename", "require"].map(
   (name) => ({
     name,
     message:
-      "Node globals exist only on the server. Read them in a *.server.ts module and call it from a server function. Secrets come from process.env there, parsed with a Zod Mini schema.",
+      "Node globals exist only on the server. Read them in a *.server.ts module and call it from a server function. Declare secrets in env.ts and read them through void/env in that server module.",
   }),
 );
 

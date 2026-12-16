@@ -11,6 +11,7 @@ import { noImportMetaEnv } from "./rules/no-import-meta-env.js";
 import { noLayoutTransitionClasses } from "./rules/no-layout-transition-classes.js";
 import { noManualMemoization } from "./rules/no-manual-memoization.js";
 import { noModuleScopeBrowserGlobals } from "./rules/no-module-scope-browser-globals.js";
+import { noModuleScopeWorkerIo } from "./rules/no-module-scope-worker-io.js";
 import { noOffThemeClasses } from "./rules/no-off-theme-classes.js";
 import { noPromiseCreatedInRender } from "./rules/no-promise-created-in-render.js";
 import { noRaisedTestTimeout } from "./rules/no-raised-test-timeout.js";
@@ -157,6 +158,7 @@ export const rules = {
   "no-state-from-props": noStateFromProps,
   "no-effects": noEffects,
   "no-module-scope-browser-globals": noModuleScopeBrowserGlobals,
+  "no-module-scope-worker-io": noModuleScopeWorkerIo,
   "no-window-navigation": noWindowNavigation,
   "no-off-theme-classes": noOffThemeClasses,
   "no-manual-memoization": noManualMemoization,

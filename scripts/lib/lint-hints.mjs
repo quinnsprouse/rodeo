@@ -19,11 +19,11 @@ export const lintHints = {
     "Delete the class. The browser gives an element its own layer while its transform or opacity animates.",
   "jsx-a11y(label-has-associated-control)":
     "The rule cannot see htmlFor through {...props}, so skip shadcn's Label wrapper. Wrap the control in a native <label>, or give the control an id from useId() and point <label htmlFor> at it. UI SDK's Field with FieldLabel passes too.",
-  "design-system(no-rebuilt-primitives)": kitOwnsUiSdk,
-  "design-system(wrapped-libraries)": kitOwnsUiSdk,
-  "design-system(closed-variants)":
+  "outtrue(no-rebuilt-primitives)": kitOwnsUiSdk,
+  "outtrue(wrapped-libraries)": kitOwnsUiSdk,
+  "outtrue(closed-variants)":
     "variant and size take a fixed set of names. A kit component that forwards HTML's numeric size needs an entry in lint/exceptions.ts.",
-  "design-system(icon-button-label)":
+  "outtrue(icon-button-label)":
     "Give the icon-only Button an aria-label. A browser agent finds the button by that name too.",
   "typescript(no-deprecated)":
     "For FormEvent the message drops the replacement: type a submit handler with SubmitEvent<HTMLFormElement>.",

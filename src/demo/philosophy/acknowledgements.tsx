@@ -9,7 +9,9 @@ const stack = [
   { name: "tailwind", href: links.tailwind },
   { name: "shadcn/ui", href: links.shadcn },
   { name: "ui sdk", href: links.uiSdk },
-  { name: "nitro", href: links.nitro },
+  { name: "outtrue", href: links.outtrue },
+  { name: "void", href: links.void },
+  { name: "cloudflare workers", href: links.cloudflare },
 ];
 
 function stackSeparator(index: number) {

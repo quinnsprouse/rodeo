@@ -49,11 +49,14 @@ export const scratchDirectory = ".scratch";
 
 export const exampleFeatureDirectory = "scripts/example-feature";
 
+export const workerOutput = ".cloudflare/output";
+
+export const buildDirectories = [".cloudflare", ".void", ".wrangler", "dist"];
+
 export const ignoredDirectories = [
   ".git",
   "node_modules",
-  ".output",
-  "dist",
+  ...buildDirectories,
   ".tanstack",
   ".tanstack-start",
   scratchDirectory,
@@ -62,8 +65,6 @@ export const ignoredDirectories = [
   "coverage",
   ".vitest",
   "tmp",
-  ".vercel",
-  ".wrangler",
 ];
 
 export const typedExtensions = new Set([".cts", ".mts", ".ts", ".tsx"]);
@@ -94,6 +95,7 @@ const toolingPaths = [
   "lint/**",
   "scripts/**",
   "*.config.ts",
+  "env.ts",
   "tsconfig*.json",
   "package.json",
   "package-lock.json",

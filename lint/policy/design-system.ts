@@ -4,6 +4,13 @@ import type { Probe, PolicyTopic, RejectedProbe } from "./probe";
 
 const rejected: RejectedProbe[] = [
   {
+    name: "a caller styling the SVG inside Button",
+    rule: "outtrue(no-reach-in-selectors)",
+    layer: "src/components",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe() { return <Button className="[&_svg:not([class*=size-])]:size-4">Save</Button>; }`,
+  },
+  {
     name: "a live result rendered as a paragraph with an explicit status role",
     rule: "jsx-a11y(prefer-tag-over-role)",
     source: `export function Probe({ count }: { count: number }) {
@@ -29,21 +36,21 @@ export function Probe() {
   },
   {
     name: "a native button where the kit has Button",
-    rule: "design-system(no-rebuilt-primitives)",
+    rule: "outtrue(no-rebuilt-primitives)",
     source: `export function Probe({ onSave }: { onSave: () => void }) {
   return <button type="button" onClick={onSave}>Save</button>;
 }`,
   },
   {
     name: "a native checkbox, which the kit owns even before it has a Checkbox",
-    rule: "design-system(no-rebuilt-primitives)",
+    rule: "outtrue(no-rebuilt-primitives)",
     source: `export function Probe() {
   return <input type="checkbox" aria-label="Notifications" checked readOnly />;
 }`,
   },
   {
     name: "a native select, which the kit owns even before it has a Select",
-    rule: "design-system(no-rebuilt-primitives)",
+    rule: "outtrue(no-rebuilt-primitives)",
     source: `export function Probe() {
   return (
     <select aria-label="Plan" defaultValue="pro">
@@ -54,7 +61,7 @@ export function Probe() {
   },
   {
     name: "a UI SDK part imported outside the kit",
-    rule: "design-system(wrapped-libraries)",
+    rule: "outtrue(wrapped-libraries)",
     layer: "src/components",
     source: `import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 export function Probe() {
@@ -67,7 +74,7 @@ export function Probe() {
   },
   {
     name: "a kit variant typed as any string",
-    rule: "design-system(closed-variants)",
+    rule: "outtrue(closed-variants)",
     layer: "src/components/ui",
     source: `export function Probe({ variant }: { variant: string }) {
   return <span data-variant={variant} />;
@@ -75,14 +82,14 @@ export function Probe() {
   },
   {
     name: "a kit component named for a page and a tier",
-    rule: "design-system(primitive-naming)",
+    rule: "outtrue(primitive-naming)",
     layer: "src/components/ui",
     file: "pricing-card-pro.tsx",
     source: `export function PricingCardPro() { return <section aria-label="Pro plan" />; }`,
   },
   {
     name: "a kit look chosen with a boolean prop",
-    rule: "design-system(no-boolean-variants)",
+    rule: "outtrue(no-boolean-variants)",
     layer: "src/components/ui",
     source: `export function Probe({ isPrimary }: { isPrimary?: boolean }) {
   return <span data-primary={isPrimary} />;
@@ -90,12 +97,12 @@ export function Probe() {
   },
   {
     name: "a class forced with the important modifier",
-    rule: "design-system(no-important)",
+    rule: "outtrue(no-important)",
     source: `export function Probe() { return <p className="mt-${theme.space}!">Ready</p>; }`,
   },
   {
     name: "an icon-only Button with no name",
-    rule: "design-system(icon-button-label)",
+    rule: "outtrue(icon-button-label)",
     source: `import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
@@ -130,6 +137,12 @@ export function Probe({ remove }: { remove: () => void }) {
 ];
 
 const allowed: Probe[] = [
+  {
+    name: "a caller placing Button itself by its position among siblings",
+    layer: "src/components",
+    source: `import { Button } from "@/components/ui/button";
+export function Probe() { return <Button className="[&:nth-child(2)]:mt-m">Save</Button>; }`,
+  },
   {
     name: "the native live result and a protected non-submit action",
     source: `import { Button } from "@/components/ui/button";

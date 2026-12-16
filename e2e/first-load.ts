@@ -1,7 +1,12 @@
+import { promisify } from "node:util";
+import { brotliCompress } from "node:zlib";
+
 import type { Browser, Page, Request } from "@playwright/test";
 
 import { expect } from "./fixtures";
 import { recordLoad } from "./load-evidence";
+
+const compress = promisify(brotliCompress);
 
 const assetKinds = [
   { kind: "JavaScript", contentType: "javascript", resourceType: "script" },
@@ -48,9 +53,11 @@ async function download(request: Request) {
   const response = await request.response();
   const contentType = response?.headers()["content-type"] ?? "";
   const kind = assetKinds.find((asset) => contentType.includes(asset.contentType))?.kind;
-  if (!kind) return undefined;
+  if (!response || !kind) return undefined;
   const { responseBodySize } = await request.sizes();
-  return { kind, file: new URL(request.url()).pathname, bytes: responseBodySize };
+  if (responseBodySize <= 0) return undefined;
+  const compressed = await compress(await response.body());
+  return { kind, file: new URL(request.url()).pathname, bytes: compressed.byteLength };
 }
 
 export async function firstLoadDownloads(
@@ -81,11 +88,7 @@ export async function firstLoadDownloads(
       (request) => new URL(request.url()).origin === appOrigin,
     );
     const downloads = await Promise.all(fromTheApp.map(download));
-    // why: Playwright reports a negative body size for a response the browser's cache answered,
-    // which would subtract from the total.
-    const assets = downloads
-      .filter((asset) => asset !== undefined)
-      .filter(({ bytes }) => bytes > 0);
+    const assets = downloads.filter((asset) => asset !== undefined);
     if (capture) await recordLoad(page, assets);
     return assets;
   } finally {

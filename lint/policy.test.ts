@@ -8,9 +8,11 @@ import { scratchDirectory } from "#tooling/project";
 import { tailwindClassesTheThemeReplaced, themeUtilities } from "#tooling/theme-classes";
 
 import { diagnosticsByFile, ignoredByGit, repoRoot, runJson, withSandbox } from "./harness";
+import { accessibilityProbes } from "./policy/accessibility";
 import { codeShapeProbes } from "./policy/code-shape";
 import { correctnessProbes } from "./policy/correctness";
 import { designSystemProbes } from "./policy/design-system";
+import { interfaceProbes } from "./policy/interface";
 import { layerProbes } from "./policy/layers";
 import { libraryProbes } from "./policy/libraries";
 import { performanceProbes } from "./policy/performance";
@@ -30,6 +32,8 @@ const topics: PolicyTopic[] = [
   reactProbes,
   stylingProbes,
   designSystemProbes,
+  accessibilityProbes,
+  interfaceProbes,
   libraryProbes,
   performanceProbes,
   layerProbes,

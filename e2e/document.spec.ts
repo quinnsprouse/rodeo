@@ -1,6 +1,9 @@
 import { expect, test } from "./fixtures";
 
-test("hashed assets ship compressed and cached for a year", async ({ page, request }) => {
+test("hashed assets support edge compression and stay cached for a year", async ({
+  page,
+  request,
+}) => {
   await page.goto("/");
   const stylesheets = await page
     .locator('link[rel="stylesheet"]')
@@ -11,23 +14,17 @@ test("hashed assets ship compressed and cached for a year", async ({ page, reque
   expect(stylesheets, "The page loads a stylesheet").not.toEqual([]);
   expect(scripts, "The page loads a module script").not.toEqual([]);
 
-  const responses = await Promise.all(
+  await Promise.all(
     [...stylesheets, ...scripts].map(async (asset) => {
-      const response = await request.get(asset, { headers: { "accept-encoding": "br, gzip" } });
+      const response = await request.get(asset);
+      expect(response.status(), asset).toBe(200);
       const headers = response.headers();
-      return {
-        asset,
-        encoding: headers["content-encoding"],
-        caching: headers["cache-control"],
-      };
+      const mime = stylesheets.includes(asset)
+        ? /^text\/css\b/
+        : /^(?:application|text)\/javascript\b/;
+      expect(headers["content-type"], asset).toMatch(mime);
+      expect(headers["cache-control"], asset).toBe("public, max-age=31536000, immutable");
+      expect(headers["x-content-type-options"], asset).toBe("nosniff");
     }),
-  );
-
-  expect(responses).toEqual(
-    [...stylesheets, ...scripts].map((asset) => ({
-      asset,
-      encoding: "br",
-      caching: "public, max-age=31536000, immutable",
-    })),
   );
 });

@@ -4,6 +4,7 @@ import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, writeFileSy
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { workerOutput } from "#tooling/project";
 import { reservePort } from "#tooling/server";
 import { optionsFor, usage } from "#tooling/verification-options";
 import {
@@ -69,7 +70,7 @@ async function check({ command, selection, save, effort, plan }) {
     args.push("--reporter=list,json", "--output", join(dir, "artifacts"));
     env.PLAYWRIGHT_JSON_OUTPUT_FILE = join(dir, "playwright.json");
     const metadata = {
-      build: digest([".output/server/**/*", ".output/public/**/*"]),
+      build: digest([`${workerOutput}/**/*`]),
       suite: digest(["e2e/**/*", "playwright.config.ts", "scripts/lib/exploration.mjs"]),
       plan,
       effort,

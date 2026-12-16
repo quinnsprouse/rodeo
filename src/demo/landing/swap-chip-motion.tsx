@@ -110,7 +110,7 @@ function morph(root: HTMLElement, previous: Letter[], word: string) {
     const target = animation.effect.target;
     if (target === root || next.some((letter) => letter.node === target)) animation.cancel();
   }
-  for (const letter of next) root.append(letter.node);
+  for (const letter of next) root.appendChild(letter.node);
   root.animate({ width: [`${box.width / zoom}px`, `${root.offsetWidth}px`] }, snappy);
 
   for (const [index, letter] of next.entries()) {

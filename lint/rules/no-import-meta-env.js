@@ -78,7 +78,7 @@ export const noImportMetaEnv = defineRule({
         "Read VITE_* variables through clientEnv, which validates them at startup, not from import.meta.env.",
     },
     messages: {
-      env: "Read environment variables from clientEnv in @/config/env, which validates them when the app starts. Vite's built-in flags ({{builtIns}}) may be read directly. To add a variable, add it to the schema in src/config/env.ts and to .env.example.",
+      env: "Read environment variables from clientEnv in @/config/env, which validates them when the app starts. Vite's built-in flags ({{builtIns}}) may be read directly. Declare public keys in src/config/public-env.ts. Declare secrets in env.ts and read them through void/env in a *.server.ts module.",
     },
     schema: [],
   },

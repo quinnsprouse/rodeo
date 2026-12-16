@@ -1,0 +1,10 @@
+/*
+  content-security-policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'
+  cross-origin-opener-policy: same-origin
+  permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+  referrer-policy: strict-origin-when-cross-origin
+  strict-transport-security: max-age=31536000
+  x-content-type-options: nosniff
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

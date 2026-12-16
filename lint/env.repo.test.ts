@@ -6,13 +6,15 @@ import { describe, expect, it } from "vite-plus/test";
 import { repoRoot } from "./harness";
 
 const appDirectory = join(repoRoot, "src");
-const exampleFile = ".env.example";
+const schemaFile = "env.ts";
 const readsTheEnvironment = /\bprocess\.env\b|\bimport\.meta\.env\b/;
 const quotedText = /`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g;
 const variableName = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?=\s*:)/g;
 
-const example = readFileSync(join(repoRoot, exampleFile), "utf8");
-const listed = new Set([...example.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]));
+const schema = readFileSync(join(repoRoot, schemaFile), "utf8");
+const publicSchema = readFileSync(join(appDirectory, "config/public-env.ts"), "utf8");
+const publicKeys = publicSchema.match(variableName) ?? [];
+const listed = new Set([...publicKeys, ...(schema.match(variableName) ?? [])]);
 
 const declared = readdirSync(appDirectory, { recursive: true, encoding: "utf8" })
   .filter((file) => /\.tsx?$/.test(file))
@@ -23,10 +25,14 @@ const declared = readdirSync(appDirectory, { recursive: true, encoding: "utf8" }
   });
 
 describe("Environment variables", () => {
-  it("are each listed in .env.example when a schema in src declares them", () => {
+  it("only exposes public variables through clientEnv", () => {
+    expect(publicKeys.filter((key) => !key.startsWith("VITE_"))).toEqual([]);
+  });
+
+  it("declares each app environment variable in the Void schema", () => {
     expect(
       declared.filter(({ name }) => !listed.has(name)),
-      `Add each variable listed here to ${exampleFile} as NAME= under a comment that says what it is for. A variable the example leaves out is one the next deploy forgets to set.`,
+      `Declare server variables in ${schemaFile} and VITE_* keys in src/config/public-env.ts so Void validates them.`,
     ).toEqual([]);
   });
 });

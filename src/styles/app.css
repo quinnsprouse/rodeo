@@ -157,6 +157,9 @@
   --accent: var(--neutral-3);
   --accent-foreground: var(--neutral-10);
   --destructive: var(--error);
+  --destructive-foreground: light-dark(var(--neutral-10), var(--neutral-1));
+  --destructive-button: #dd2e48;
+  --destructive-button-foreground: light-dark(var(--neutral-1), var(--neutral-10));
   --border: var(--border-default-color);
   --input: var(--neutral-4);
   --ring: var(--color-1);
@@ -269,7 +272,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-transparent: var(--error-transparent);
-  --color-destructive-foreground: var(--neutral-1);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-button: var(--destructive-button);
+  --color-destructive-button-foreground: var(--destructive-button-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

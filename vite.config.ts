@@ -1,20 +1,9 @@
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+import { buildDirectories } from "#tooling/project";
 import { tasks } from "#tooling/tasks";
 
 import { lintConfig } from "./lint/config";
-
-// why: TanStack Start hydrates with inline scripts, so the CSP has no script-src. Add one with a
-// nonce before the app loads a third-party script.
-const securityHeaders = {
-  "content-security-policy":
-    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
-  "cross-origin-opener-policy": "same-origin",
-  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
-  "referrer-policy": "strict-origin-when-cross-origin",
-  "strict-transport-security": "max-age=31536000",
-  "x-content-type-options": "nosniff",
-};
 
 const appStylesheet = "./src/styles/app.css";
 
@@ -24,6 +13,11 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+  },
+  preview: {
+    host: process.env.HOST ?? "127.0.0.1",
+    port: Number(process.env.PORT ?? 3000),
+    strictPort: true,
   },
   staged: {
     "*": "vp check --fix",
@@ -50,8 +44,9 @@ export default defineConfig({
       "package-lock.json",
       "routeTree.gen.ts",
       "cn-tables.ts",
-      ".output",
-      "dist",
+      ...buildDirectories.map((directory) => directory + "/"),
+      ".void-wrangler.jsonc",
+      "void.lock.json",
       ".tanstack/",
       ".tanstack-start/",
     ],
@@ -70,24 +65,19 @@ export default defineConfig({
         { tanstackStart },
         { default: react, reactCompilerPreset },
         { cn: cnTables },
-        { nitro },
+        { voidPlugin },
       ] = await Promise.all([
         import("@rolldown/plugin-babel"),
         import("@tailwindcss/vite"),
         import("@tanstack/react-start/plugin/vite"),
         import("@vitejs/plugin-react"),
         import("cn/vite"),
-        import("nitro/vite"),
+        import("void"),
       ]);
 
       return [
+        voidPlugin(),
         tanstackStart({ importProtection: { behavior: "error" } }),
-        nitro({
-          compressPublicAssets: { gzip: true, brotli: true },
-          routeRules: {
-            "/**": { headers: securityHeaders },
-          },
-        }),
         react(),
         babel({ presets: [reactCompilerPreset()] }),
         tailwindcss(),

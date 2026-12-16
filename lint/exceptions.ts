@@ -61,17 +61,17 @@ export const exceptions: LintException[] = [
   },
   {
     files: ["src/lib/agent-bridge.ts"],
-    rules: ["design-system/wrapped-libraries"],
+    rules: ["outtrue/wrapped-libraries"],
     why: "UI SDK's agent entry is the bridge to WebMCP, not a component, so the kit has nothing to wrap.",
   },
   {
     files: ["src/demo/landing/checks-demo.tsx"],
-    rules: ["design-system/wrapped-libraries"],
+    rules: ["outtrue/wrapped-libraries"],
     why: "The demo's stage switcher draws a one-off clipped indicator. The kit gets tabs when an app needs them.",
   },
   {
     files: ["src/demo/landing/swap-sentence.tsx"],
-    rules: ["design-system/wrapped-libraries"],
+    rules: ["outtrue/wrapped-libraries"],
     why: "The hero chip is a one-off control set inside a sentence, with a face the kit's Button does not have, and it still has to be a UI SDK button so an agent can press it.",
   },
   {

@@ -7,7 +7,6 @@ import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 const host = "127.0.0.1";
-const serverEntry = ".output/server/index.mjs";
 const pollInterval = 200;
 const builtStartTimeout = 30_000;
 const devPollInterval = 25;
@@ -113,12 +112,14 @@ export async function startBuiltServer({ root, logFile }) {
   const server = spawnLogged({
     root,
     logFile,
-    args: [serverEntry],
+    args: [vitePlusBinary(root), "preview", "--host", host, "--port", String(port), "--strictPort"],
+    ownGroup: true,
     env: { NODE_ENV: "production", HOST: host, PORT: String(port) },
   });
   return started({
     server,
     origin: `http://${host}:${port}`,
+    stop: groupStopper(server),
     timeout: builtStartTimeout,
     interval: pollInterval,
     name: `The built server in ${root}`,
