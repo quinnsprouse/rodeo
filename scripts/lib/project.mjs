@@ -116,6 +116,7 @@ const rootDocs = new Set([
   "AGENTS.md",
   "CLAUDE.md",
   "README.md",
+  ".agents/skills/tla-ts/SKILL.md",
   ".github/PULL_REQUEST_TEMPLATE.md",
   ".github/pull_request_template.md",
 ]);

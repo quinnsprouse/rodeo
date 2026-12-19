@@ -1,21 +1,20 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { scratchDirectory } from "#tooling/project";
 
 const socketName = "socket";
-const startLockName = "starting";
+const ownerName = "daemon.pid";
 
-function stateIn(projectRoot) {
-  return process.env.CAPTURE_STATE ?? join(projectRoot, scratchDirectory, "capture");
+function stateIn(projectRoot, env) {
+  return env.CAPTURE_STATE ?? join(projectRoot, scratchDirectory, "capture");
 }
 
 export const root = fileURLToPath(new URL("../..", import.meta.url));
-export const stateDirectory = stateIn(root);
+export const stateDirectory = stateIn(root, process.env);
 export const socketFile = join(stateDirectory, socketName);
-export const startLock = join(stateDirectory, startLockName);
-export const starterFile = join(startLock, "pid");
+export const ownerFile = join(stateDirectory, ownerName);
 export const daemonLog = join(stateDirectory, "daemon.log");
 export const daemonScript = join(root, "scripts/capture-daemon.mjs");
 
@@ -37,15 +36,14 @@ export function daemonSourcesVersion() {
 
 export const argumentSeparator = "\0";
 
-function listens(socketPathFile) {
+export function daemonRunsOrStarts(projectRoot, env) {
+  const state = stateIn(projectRoot, env);
   try {
-    return existsSync(readFileSync(socketPathFile, "utf8").trim());
+    const pid = Number(readFileSync(join(state, ownerName), "utf8"));
+    if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
   } catch {
     return false;
   }
-}
-
-export function daemonRunsOrStarts(projectRoot) {
-  const state = stateIn(projectRoot);
-  return listens(join(state, socketName)) || existsSync(join(state, startLockName));
 }

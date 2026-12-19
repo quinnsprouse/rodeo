@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { request } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -10,14 +10,12 @@ import {
   daemonScript,
   root,
   socketFile,
-  starterFile,
-  startLock,
   stateDirectory,
 } from "#tooling/capture-endpoint";
 
 const startTimeout = 60_000;
-const lockGrace = 2000;
 const pollInterval = 25;
+const retryInterval = 250;
 const logTail = 15;
 
 function socketPath() {
@@ -53,32 +51,6 @@ async function reach(args) {
   }
 }
 
-function starterRuns() {
-  try {
-    process.kill(Number(readFileSync(starterFile, "utf8")), 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function startInProgress() {
-  const lock = statSync(startLock, { throwIfNoEntry: false });
-  if (lock === undefined) return false;
-  return Date.now() - lock.mtimeMs < lockGrace || starterRuns();
-}
-
-function claimStart() {
-  if (startInProgress()) return false;
-  rmSync(startLock, { recursive: true, force: true });
-  try {
-    mkdirSync(startLock);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function launch(options) {
   const log = openSync(daemonLog, "a");
   const daemon = spawn(process.execPath, [daemonScript, ...options], {
@@ -87,18 +59,8 @@ function launch(options) {
     stdio: ["ignore", log, log],
   });
   daemon.unref();
-  writeFileSync(starterFile, String(daemon.pid));
+  closeSync(log);
   return daemon;
-}
-
-async function ready(daemon, deadline) {
-  if ((await reach(["--ping"]))?.status === 200) return true;
-  if (daemon?.exitCode != null || Date.now() >= deadline) return false;
-  if (daemon === undefined && !startInProgress()) {
-    return (await reach(["--ping"]))?.status === 200;
-  }
-  await delay(pollInterval);
-  return ready(daemon, deadline);
 }
 
 function logEnding() {
@@ -109,40 +71,34 @@ function logEnding() {
   }
 }
 
-async function started(daemon) {
-  try {
-    return await ready(daemon, Date.now() + startTimeout);
-  } finally {
-    if (daemon !== undefined) rmSync(startLock, { recursive: true, force: true });
+async function ready(daemon, options, deadline, retryAt = Date.now() + retryInterval) {
+  await delay(pollInterval);
+  if ((await reach(["--ping"]))?.status === 200) return true;
+  if (Date.now() >= deadline || daemon.signalCode !== null) return false;
+  if (daemon.exitCode !== null && daemon.exitCode !== 0) return false;
+  if (daemon.exitCode === 0 && Date.now() >= retryAt) {
+    return ready(launch(options), options, deadline);
   }
+  return ready(daemon, options, deadline, retryAt);
 }
 
-async function start(options, tries = 2) {
+async function start(options) {
   mkdirSync(stateDirectory, { recursive: true });
-  const daemon = claimStart() ? launch(options) : undefined;
-  if (await started(daemon)) return;
-  if (daemon === undefined && tries > 1) {
-    await start(options, tries - 1);
-    return;
-  }
+  if (await ready(launch(options), options, Date.now() + startTimeout)) return;
   throw new Error(
     `The capture daemon did not start. If Chromium is missing, run npm run test:e2e:install. The end of ${daemonLog}:\n${logEnding()}`,
   );
 }
 
-async function warmed() {
-  if ((await reach(["--ping"]))?.status === 200) return { status: 200, text: "ready\n" };
-  mkdirSync(stateDirectory, { recursive: true });
-  if (claimStart()) launch(["--dev", "--warm"]);
-  return { status: 200, text: "starting\n" };
-}
-
 async function reply(args, { command, request: capture }) {
-  if (command === "warm") return warmed();
   const first = await reach(args);
   if (first !== undefined) return first;
   if (command === "stop") return { status: 200, text: "not running\n" };
-  await start(capture?.origin === undefined ? ["--dev"] : []);
+  if (command === "warm") {
+    await start(["--dev", "--warm"]);
+    return { status: 200, text: "starting\n" };
+  }
+  await start(capture && capture.origin === undefined ? ["--dev"] : []);
   const second = await reach(args);
   if (second === undefined) throw new Error("The capture daemon started but did not answer.");
   return second;
