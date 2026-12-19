@@ -1,0 +1,4 @@
+interface:
+  display_name: "TLA-ts"
+  short_description: "Check existing models and hard-to-reproduce races"
+  default_prompt: "Use $tla-ts to check this race. Prefer a regression test if it can reliably force the failure."
