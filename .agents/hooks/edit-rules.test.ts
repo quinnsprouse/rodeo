@@ -40,6 +40,7 @@ describe.concurrent("edit rules", () => {
       [write(".cursorrules"), "deny"],
       [write(".github/copilot-instructions.md"), "deny"],
       [write(".agents/skills/extra/SKILL.md"), "deny"],
+      [write(".agents/skills/tla-ts/SKILL.md"), "allow"],
       [write("AGENTS.md"), "allow"],
       [write(".github/PULL_REQUEST_TEMPLATE.md"), "allow"],
       [write(".scratch/plan.md"), "allow"],

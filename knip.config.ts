@@ -11,6 +11,7 @@ const lintPluginPackages = lintConfig.jsPlugins
   .filter((specifier) => !specifier.startsWith("."));
 
 const loadedByPath = [
+  "models/*.tla.ts",
   "lint/rules.js",
   "doctor.config.ts",
   "void.config.ts",

@@ -31,13 +31,22 @@ describe("capture warm-up after an edit", () => {
     expect(launched).toEqual([]);
   });
 
+  it("looks for the running daemon in the supplied capture directory", ({ expect }) => {
+    const state = join(project, "custom");
+    mkdirSync(state);
+    writeFileSync(join(state, "daemon.pid"), String(process.pid));
+    expect(afterEdit(["src/routes/index.tsx"], { CAPTURE_STATE: state })).toBe(false);
+  });
+
   it("starts the daemon after an edit to the app, and not while one is starting", ({ expect }) => {
     expect(afterEdit(["lint/rules.js", "src/routes/index.tsx"])).toBe(true);
     expect(launched).toEqual([
       [process.execPath, join(project, "scripts", "capture.mjs"), "--warm", project],
     ]);
 
-    mkdirSync(join(project, ".scratch", "capture", "starting"), { recursive: true });
+    const state = join(project, ".scratch", "capture");
+    mkdirSync(state, { recursive: true });
+    writeFileSync(join(state, "daemon.pid"), String(process.pid));
     expect(afterEdit(["src/routes/index.tsx"])).toBe(false);
     expect(launched).toHaveLength(1);
   });

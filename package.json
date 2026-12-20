@@ -26,6 +26,7 @@
     "test:e2e:install": "playwright install chromium",
     "test:template": "node scripts/test-template.mjs",
     "check": "node scripts/run-verification.mjs verify:fast",
+    "check:models": "vp dlx tla@0.0.22 -noTE -strictThrows -checkDeadlock \"models/*.tla.ts\"",
     "check:push": "node scripts/run-verification.mjs verify:push",
     "check:ci": "node scripts/run-verification.mjs verify:ci",
     "doctor": "react-doctor",

@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 import { parseCapture, usage, usageError } from "#tooling/capture-cli";
 import { loggedAs } from "#tooling/capture-clock";
@@ -10,8 +11,8 @@ import {
   daemonLog,
   daemonSourcesVersion,
   root,
+  ownerFile,
   socketFile,
-  startLock,
   stateDirectory,
 } from "#tooling/capture-endpoint";
 import { report, succeeded } from "#tooling/capture-report";
@@ -26,6 +27,16 @@ const socket =
 const version = daemonSourcesVersion();
 
 mkdirSync(stateDirectory, { recursive: true });
+
+const lock = new DatabaseSync(join(stateDirectory, "daemon.sqlite"));
+const sqliteBusy = 5;
+try {
+  lock.exec("BEGIN IMMEDIATE");
+} catch (error) {
+  if (error.errcode === sqliteBusy) process.exit(0);
+  throw error;
+}
+writeFileSync(ownerFile, String(process.pid));
 
 let dev;
 
@@ -67,27 +78,21 @@ async function launch() {
 
 const launched = launch();
 
-function ownsSocketFile() {
-  try {
-    return readFileSync(socketFile, "utf8").trim() === socket;
-  } catch {
-    return false;
-  }
-}
-
 let stopping = false;
 
 async function shutdown() {
   if (stopping) return;
   stopping = true;
-  if (ownsSocketFile()) rmSync(socketFile, { force: true });
+  clearTimeout(idle);
+  rmSync(socketFile, { force: true });
   server.close();
   const running = await launched.catch(() => undefined);
   await running?.browser.close().catch(() => undefined);
   const serving = await dev?.catch(() => undefined);
   await serving?.stop();
+  rmSync(ownerFile, { force: true });
   rmSync(socket, { force: true });
-  process.exit(0);
+  lock.close();
 }
 
 async function captured(options) {
@@ -116,9 +121,12 @@ async function captured(options) {
   }
 }
 
-function outcome({ command, error, request }, json) {
+async function outcome({ command, error, request }, json) {
   if (command === "help") return { status: 200, text: usage };
-  if (command === "stop") return { status: 200, text: "stopped" };
+  if (command === "stop") {
+    await shutdown();
+    return { status: 200, text: "stopped" };
+  }
   if (command === "ping" || command === "warm") return { status: 200, text: "ready" };
   if (error !== undefined) return { status: 400, text: usageError(error, json) };
   return captured(request);
@@ -127,17 +135,16 @@ function outcome({ command, error, request }, json) {
 const idle = setTimeout(() => void shutdown(), idleTimeout);
 
 async function respond(body, request, response) {
-  idle.refresh();
-  if (daemonSourcesVersion() !== version) {
+  if (stopping || daemonSourcesVersion() !== version) {
     request.socket.destroy();
     await shutdown();
     return;
   }
+  idle.refresh();
   const args = body.split(argumentSeparator).filter((argument) => argument !== "");
   const parsed = parseCapture(args);
   const { status, text } = await outcome(parsed, args.includes("--json"));
   response.writeHead(status, { "content-type": "text/plain; charset=utf-8" }).end(`${text}\n`);
-  if (parsed.command === "stop") await shutdown();
 }
 
 const server = createServer((request, response) => {
@@ -168,7 +175,6 @@ process.on("SIGINT", () => void shutdown());
 rmSync(socket, { force: true });
 server.listen(socket, () => {
   writeFileSync(socketFile, `${socket}\n`);
-  rmSync(startLock, { recursive: true, force: true });
   void stopWithoutBrowser();
   if (process.argv.includes("--warm"))
     void preloadHome().catch(loggedAs("Loading the home page ahead of the first capture"));
