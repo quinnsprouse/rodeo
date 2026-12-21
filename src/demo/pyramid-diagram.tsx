@@ -83,11 +83,11 @@ const focusMotion =
 
 const sizes = {
   full: {
-    root: "flex flex-col items-center gap-xl sm:flex-row sm:items-start",
-    pyramid: "w-full max-w-[320px]",
-    list: "gap-m",
-    row: "sm:h-[51px]",
-    sticker: "size-9",
+    root: "flex flex-col items-center gap-xl sm:flex-row sm:items-start lg:gap-xxl",
+    pyramid: "w-full max-w-[320px] lg:max-w-[416px]",
+    list: "gap-m lg:gap-[20.8px]",
+    row: "sm:h-[51px] lg:h-[66.3px]",
+    sticker: "size-9 lg:size-11",
     name: "font-medium",
     detail: "text-s",
   },
