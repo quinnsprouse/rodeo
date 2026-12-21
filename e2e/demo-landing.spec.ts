@@ -148,7 +148,7 @@ test("the scroll hint leads past the header and then gets out of the way", async
 
   await hint.click();
   await expect(
-    page.getByRole("heading", { name: "Start with code you want the agent to copy." }),
+    page.getByRole("heading", { name: "The agent sees the error first." }),
   ).toBeInViewport();
   await expect(hint).toBeHidden();
 });

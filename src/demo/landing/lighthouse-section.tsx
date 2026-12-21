@@ -2,6 +2,7 @@ import { useId, useRef } from "react";
 
 import { ExternalLink } from "@/demo/external-link";
 import { PageSection } from "@/demo/landing/page-section";
+import { SectionIntro } from "@/demo/landing/section-intro";
 import { links } from "@/demo/links";
 import { LighthouseSticker } from "@/demo/stickers/brand";
 import { usePlayOnView, type Playback } from "@/hooks/use-play-on-view";
@@ -81,13 +82,10 @@ export function LighthouseSection() {
   return (
     <PageSection>
       <LighthouseSticker className="-ml-1 h-16 w-auto" />
-      <h2 className="mt-s font-brand text-l font-heavy text-foreground">
-        All four scores start at 100.
-      </h2>
-      <p className="mt-s max-w-[520px] text-muted-foreground">
+      <SectionIntro title="All four scores start at 100." className="mt-s">
         This site scores 100 in every mobile Lighthouse category. No check runs Lighthouse, but push
         checks include a JS/CSS size budget and an axe scan.
-      </p>
+      </SectionIntro>
 
       <dl
         ref={gauges}

@@ -81,11 +81,11 @@ function Home() {
       <main id="main">
         <Intro />
 
-        <PyramidSection />
+        <ChecksSection />
 
         <OpinionsSection />
 
-        <ChecksSection />
+        <PyramidSection />
 
         <LighthouseSection />
 
@@ -97,7 +97,7 @@ function Home() {
       </main>
 
       <footer className="px-l divider-t sm:px-xl">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-m py-xl">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-m py-xl">
           <div className="flex flex-wrap items-center justify-between gap-m">
             <p className="flex items-center gap-xxs font-brand text-l font-heavy tracking-xs text-foreground">
               <BullSticker className="size-10" />

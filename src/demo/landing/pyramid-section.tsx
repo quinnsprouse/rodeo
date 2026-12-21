@@ -4,26 +4,22 @@ import { useRef } from "react";
 import { Icon } from "@/components/icon";
 import { ExternalLink } from "@/demo/external-link";
 import { PageSection } from "@/demo/landing/page-section";
+import { SectionIntro } from "@/demo/landing/section-intro";
 import { links } from "@/demo/links";
 import { PyramidDiagram } from "@/demo/pyramid-diagram";
 import { usePlayOnView } from "@/hooks/use-play-on-view";
-
-export const pyramidSectionId = "how-it-works";
 
 export function PyramidSection() {
   const figure = useRef<HTMLDivElement>(null);
   const playback = usePlayOnView(figure);
 
   return (
-    <PageSection id={pyramidSectionId}>
-      <h2 className="font-brand text-l font-heavy text-foreground">
-        Start with code you want the agent to copy.
-      </h2>
-      <p className="mt-s max-w-[520px] text-muted-foreground">
+    <PageSection>
+      <SectionIntro title="Start with code you want the agent to copy.">
         Agents copy the patterns they find. Fix a bug in a shared component and every page that uses
         it benefits. Give the agent a way to replay the bug and it can check its own work. You can
         spend the review deciding whether the change feels right.
-      </p>
+      </SectionIntro>
 
       <PyramidDiagram ref={figure} size="full" playback={playback} className="mt-xl" />
 

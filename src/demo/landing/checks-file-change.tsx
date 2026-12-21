@@ -48,7 +48,7 @@ export function FileChange({
         <span className="truncate">{scenario.file.path}</span>
         <span className="text-muted-foreground">{diffSummary(scenario.file.lines)}</span>
       </p>
-      <div className="py-s font-data text-xs leading-6">
+      <div className="py-s font-data text-s leading-7">
         {scenario.file.lines.map((line, index) => (
           <CodeLine
             key={`${line.kind}-${line.number}`}

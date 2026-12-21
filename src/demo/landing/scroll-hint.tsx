@@ -1,7 +1,7 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 
 import { Icon } from "@/components/icon";
-import { pyramidSectionId } from "@/demo/landing/pyramid-section";
+import { checksSectionId } from "@/demo/landing/checks-section";
 import { useMotionPaused } from "@/demo/landing/use-motion-paused";
 import { useScrolledPast } from "@/demo/landing/use-scrolled-past";
 import { excludeFromMarkdown } from "@/lib/page-markdown";
@@ -13,7 +13,7 @@ export function ScrollHint() {
 
   return (
     <a
-      href={`#${pyramidSectionId}`}
+      href={`#${checksSectionId}`}
       aria-label="Scroll to how Rodeo works"
       {...excludeFromMarkdown}
       className={cn(

@@ -20,7 +20,7 @@ export function StartCta() {
         <PushSticker className="absolute top-1.5 -right-0.5 size-14.5 transition-transform duration-(--motion-large-duration) ease-(--motion-large-easing) motion-safe:group-hover/cta:translate-x-1 motion-safe:group-hover/cta:-translate-y-2 sm:top-4.5 sm:-right-2 sm:size-20" />
       </div>
 
-      <h2 className="max-w-[240px] font-brand text-l font-heavy tracking-xs sm:max-w-[440px] sm:text-xl">
+      <h2 className="max-w-[240px] font-brand text-l font-heavy tracking-xs sm:max-w-[440px] sm:text-xl lg:max-w-[600px] lg:text-xxl">
         Use it for your next app.
       </h2>
       <p className="mt-s max-w-[460px]">
