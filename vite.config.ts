@@ -60,14 +60,12 @@ export default defineConfig({
   plugins:
     lazyPlugins(async () => {
       const [
-        { default: babel },
         { default: tailwindcss },
         { tanstackStart },
-        { default: react, reactCompilerPreset },
+        { default: react },
         { cn: cnTables },
         { voidPlugin },
       ] = await Promise.all([
-        import("@rolldown/plugin-babel"),
         import("@tailwindcss/vite"),
         import("@tanstack/react-start/plugin/vite"),
         import("@vitejs/plugin-react"),
@@ -78,8 +76,7 @@ export default defineConfig({
       return [
         voidPlugin(),
         tanstackStart({ importProtection: { behavior: "error" } }),
-        react(),
-        babel({ presets: [reactCompilerPreset()] }),
+        react({ compiler: true }),
         tailwindcss(),
         cnTables({
           content: ["src/**/*.{ts,tsx}"],

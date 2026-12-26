@@ -51,11 +51,6 @@ assert.ok(
   vitestPin === undefined || vitestPin === pinVitePlusExpects("vitest"),
   `The vitest override must pin the Vitest that Vite+ bundles, ${bundledTools.vitest}. Run vp migrate to re-pin or remove it.`,
 );
-assert.equal(
-  packageJson.overrides.rolldown,
-  bundledTools.rolldown,
-  `Set overrides.rolldown to ${bundledTools.rolldown} and reinstall. The Babel plugin and Vite+ need the same Rolldown plugin types.`,
-);
 assert.deepEqual(
   secondCopies,
   [],

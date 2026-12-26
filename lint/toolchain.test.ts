@@ -93,13 +93,6 @@ describe("The toolchain check", { timeout: 30_000 }, () => {
     ).toEqual({ status: 1, named: tools.filter((tool) => !Object.hasOwn(pinnedAsShipped, tool)) });
   });
 
-  it("keeps Babel's Rolldown types aligned with the version in Vite+", async () => {
-    expect(await checkToolchainWith({}, { rolldown: "0.0.1" })).toMatchObject({ status: 1 });
-    expect(await checkToolchainWith({}, { rolldown: versions.rolldown })).toMatchObject({
-      status: 0,
-    });
-  });
-
   it("fails when the vite override pins a core other than the one Vite+ depends on", async () => {
     const driftedCore = `${manifest.overrides.vite}1`;
     expect(await checkToolchainWith({}, { vite: driftedCore })).toMatchObject({ status: 1 });
