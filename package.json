@@ -45,7 +45,7 @@
     "glimm": "^0.5.0",
     "motion": "^15.0.1",
     "node-html-markdown": "^2.0.0",
-    "node-html-parser": "^6.1.13",
+    "node-html-parser": "^9.0.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "skullet": "^0.0.3",
@@ -83,6 +83,9 @@
     },
     "@interfere/landmines": {
       "oxlint": "1.97.0"
+    },
+    "node-html-markdown": {
+      "node-html-parser": "$node-html-parser"
     },
     "outtrue": {
       "oxlint": "1.97.0"
